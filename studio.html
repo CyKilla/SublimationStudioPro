@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sublimation Studio — Multi-Photo Collage & Print</title>
+  <title>Sublimation Studio — Collage, Masks &amp; Print</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,7 +16,7 @@
       </div>
     </div>
     <div class="step-tabs">
-      <button type="button" id="tabPage1" class="step-tab active"><span class="step-num">1</span> Size, Collage &amp; Text</button>
+      <button type="button" id="tabPage1" class="step-tab active"><span class="step-num">1</span> Size, Collage &amp; Masks</button>
       <button type="button" id="tabPage2" class="step-tab"><span class="step-num">2</span> Colour Boost &amp; Print</button>
     </div>
     <nav class="topnav">
@@ -28,7 +28,7 @@
 
   <main class="studio-layout no-print">
     <aside class="controls-panel">
-      <!-- STEP 1: BLANK, MULTI-PHOTO COLLAGE & TEXT -->
+      <!-- STEP 1: BLANK, COLLAGE MASKS & TEXT -->
       <div id="panelPage1" class="step-panel active">
         <div class="panel-card">
           <h3>1. Blank Size &amp; Guides (mm)</h3>
@@ -56,7 +56,7 @@
 
           <div class="grid-2" style="margin-top:8px;">
             <div>
-              <label class="field-label" for="shapeSelect">Blank Shape</label>
+              <label class="field-label" for="shapeSelect">Blank Guide Shape</label>
               <select id="shapeSelect" class="input">
                 <option value="rect">Rectangle / Square</option>
                 <option value="circle">Circle / Round</option>
@@ -71,19 +71,19 @@
 
         <div class="panel-card">
           <div class="card-title-row">
-            <h3>2. Multi-Photo Collage Layers</h3>
+            <h3>2. Collage Layers &amp; Shape Masks</h3>
             <label class="btn btn-primary btn-sm" style="cursor:pointer;">
               + Add Photo(s)
               <input id="photoInput" type="file" accept="image/*" multiple class="hidden">
             </label>
           </div>
-          <p class="hint">Upload multiple photos for mug wraps, slates &amp; blocks. Click a photo on canvas to drag.</p>
+          <p class="hint">Upload 1 or more photos. Click any photo on canvas to drag, mask or resize.</p>
 
           <label class="field-label">Quick Collage Auto-Layouts</label>
           <div class="preset-pills">
             <button type="button" class="pill-btn" data-layout="single">1 Full</button>
-            <button type="button" class="pill-btn" data-layout="split2h">2 Side-by-Side</button>
-            <button type="button" class="pill-btn" data-layout="split2v">2 Top/Bottom</button>
+            <button type="button" class="pill-btn" data-layout="split2h">2 Side</button>
+            <button type="button" class="pill-btn" data-layout="split2v">2 Stack</button>
             <button type="button" class="pill-btn" data-layout="wrap3">3 Mug Wrap</button>
             <button type="button" class="pill-btn" data-layout="grid4">2&times;2 Grid</button>
           </div>
@@ -102,21 +102,40 @@
           <div id="photoLayersList" class="layer-list"></div>
 
           <div id="photoEditorBox" class="hidden">
+            <label class="field-label" for="maskSelect">Photo Shape Mask</label>
+            <select id="maskSelect" class="input" style="margin-bottom:8px;">
+              <option value="rect">Rectangle / Full Frame</option>
+              <option value="rounded">Rounded Corners</option>
+              <option value="circle">Circle Mask</option>
+              <option value="heart">Heart Mask</option>
+              <option value="arch">Arched Window Mask</option>
+            </select>
+
             <div class="slider-row">
-              <label>Selected Photo Zoom <span id="zoomVal">100%</span></label>
-              <input id="zoomSlider" type="range" min="10" max="300" value="100">
+              <label>Mask Frame Size <span id="frameSizeVal">100%</span></label>
+              <input id="frameSizeSlider" type="range" min="20" max="150" value="100">
+            </div>
+            <div class="slider-row">
+              <label>Photo Zoom Inside Mask <span id="zoomVal">100%</span></label>
+              <input id="zoomSlider" type="range" min="20" max="300" value="100">
             </div>
             <div class="slider-row">
               <label>Rotation <span id="rotVal">0&deg;</span></label>
               <input id="rotSlider" type="range" min="-180" max="180" value="0">
             </div>
-            <div class="slider-row">
-              <label>White Frame Border <span id="borderVal">0 px</span></label>
-              <input id="borderSlider" type="range" min="0" max="40" value="0">
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div>
+                <label class="field-label" for="borderSlider">Mask Border (<span id="borderVal">0</span> px)</label>
+                <input id="borderSlider" type="range" min="0" max="40" value="0">
+              </div>
+              <div>
+                <label class="field-label" for="borderColorInput">Border Colour</label>
+                <input id="borderColorInput" type="color" class="color-input" value="#ffffff">
+              </div>
             </div>
             <div class="btn-row">
               <button type="button" id="fitCoverBtn" class="btn btn-secondary btn-sm">Fill Canvas</button>
-              <button type="button" id="fitSafeBtn" class="btn btn-secondary btn-sm">Fit Safe</button>
+              <button type="button" id="fitSafeBtn" class="btn btn-secondary btn-sm">Center Safe</button>
               <button type="button" id="photoUpBtn" class="btn btn-secondary btn-sm">&uarr; Front</button>
               <button type="button" id="photoDownBtn" class="btn btn-secondary btn-sm">&darr; Back</button>
               <button type="button" id="deletePhotoBtn" class="btn btn-danger btn-sm">Delete</button>
@@ -178,7 +197,7 @@
       <div id="panelPage2" class="step-panel">
         <div class="panel-card">
           <h3>4. Sublimation Colour Compensation</h3>
-          <p class="hint">Applies across all photo layers so pressed transfers come out rich and vibrant.</p>
+          <p class="hint">Boosts vibrancy &amp; lifts dark shadows across all collage photos.</p>
           <div class="preset-pills">
             <button type="button" class="pill-btn" data-colpreset="neutral">Neutral (0)</button>
             <button type="button" class="pill-btn" data-colpreset="glass">Glass Block</button>
@@ -228,7 +247,7 @@
             </div>
           </div>
           <button type="button" id="printSheetBtn" class="btn btn-secondary btn-block">Print Exact-mm Sheet (100% Scale)</button>
-          <button type="button" id="backToPage1Btn" class="btn btn-ghost btn-sm btn-block">&larr; Back to Collage &amp; Text</button>
+          <button type="button" id="backToPage1Btn" class="btn btn-ghost btn-sm btn-block">&larr; Back to Collage &amp; Masks</button>
         </div>
       </div>
     </aside>
@@ -238,13 +257,13 @@
         <div class="legend">
           <span><i class="dot dot-bleed"></i>Red = Bleed Overhang</span>
           <span><i class="dot dot-cut"></i>White Dashed = Blank Edge</span>
-          <span><i class="dot dot-safe"></i>Green Dashed = Safe Zone (Faces &amp; Text)</span>
+          <span><i class="dot dot-safe"></i>Green Dashed = Safe Zone</span>
         </div>
       </div>
       <div class="canvas-wrapper">
         <canvas id="studioCanvas" width="1890" height="1299"></canvas>
       </div>
-      <p class="stage-footer">Click any photo or text directly on the canvas to select &amp; drag it. Guides never appear in exported PNGs or prints.</p>
+      <p class="stage-footer">Drag any masked photo to move it; hold <strong>Shift + Drag</strong> to pan the image inside its Heart / Circle / Arch mask.</p>
     </section>
   </main>
 

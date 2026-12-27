@@ -8,6 +8,7 @@
   const el = id => document.getElementById(id);
 
   const state = {
+    presetId: 'glass-15x10',
     widthMm: 150,
     heightMm: 100,
     bleedMm: 5,
@@ -51,7 +52,7 @@
 
   function gradeSinglePhoto(layer) {
     const img = layer.img;
-    const maxSide = 1800;
+    const maxSide = 1600;
     const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
     const w = Math.max(1, Math.round(img.width * ratio));
     const h = Math.max(1, Math.round(img.height * ratio));
@@ -101,7 +102,7 @@
       const curSat = maxC === 0 ? 0 : (maxC - minC) / maxC;
       const totalSat = satF + vibF * (1 - curSat);
 
-      d[i]     = Math.min(255, Math.max(0, gray + (r - gray) * totalSat));
+      d[i] = Math.min(255, Math.max(0, gray + (r - gray) * totalSat));
       d[i + 1] = Math.min(255, Math.max(0, gray + (g - gray) * totalSat));
       d[i + 2] = Math.min(255, Math.max(0, gray + (b - gray) * totalSat));
     }
@@ -140,8 +141,8 @@
   }
 
   function resizeCanvas() {
-    const prevW = canvas.width || 1;
-    const prevH = canvas.height || 1;
+    const prevW = canvas.width || 1890;
+    const prevH = canvas.height || 1299;
     const fullW = state.widthMm + state.bleedMm * 2;
     const fullH = state.heightMm + state.bleedMm * 2;
     canvas.width = pxFromMm(fullW);
@@ -150,12 +151,8 @@
     const rx = canvas.width / prevW;
     const ry = canvas.height / prevH;
     state.photos.forEach(p => {
-      p.x *= rx;
-      p.y *= ry;
-      if (p.clipBox) {
-        p.clipBox.x *= rx; p.clipBox.y *= ry;
-        p.clipBox.w *= rx; p.clipBox.h *= ry;
-      }
+      p.cx *= rx; p.cy *= ry;
+      p.baseW *= rx; p.baseH *= ry;
     });
     state.texts.forEach(t => { t.x *= rx; t.y *= ry; });
 
@@ -166,6 +163,7 @@
 
   function applyPreset(id) {
     const p = window.SUBLIMATION_PRESETS.find(x => x.id === id) || window.SUBLIMATION_PRESETS[0];
+    state.presetId = p.id;
     presetSelect.value = p.id;
     state.widthMm = p.widthMm;
     state.heightMm = p.heightMm;
@@ -190,80 +188,58 @@
 
     resizeCanvas();
     applyColourProfile(p.colourProfile);
-    if (state.photos.length === 1 && !state.photos[0].clipBox) fitLayerToZone(state.photos[0], 'cover');
+    if (state.photos.length === 1) fitSingleLayer(state.photos[0], 'cover');
     render();
   }
 
-  function fitLayerToZone(layer, mode, box) {
-    layer.clipBox = box || null;
-    const targetW = box ? box.w : (mode === 'safe'
-      ? Math.max(40, canvas.width - pxFromMm(state.bleedMm + state.safeMm) * 2)
-      : canvas.width);
-    const targetH = box ? box.h : (mode === 'safe'
-      ? Math.max(40, canvas.height - pxFromMm(state.bleedMm + state.safeMm) * 2)
-      : canvas.height);
-
-    layer.baseScale = mode === 'safe'
-      ? Math.min(targetW / layer.img.width, targetH / layer.img.height)
-      : Math.max(targetW / layer.img.width, targetH / layer.img.height);
-    layer.scale = 1;
-    layer.rotDeg = 0;
-    layer.x = box ? box.x + box.w / 2 : canvas.width / 2;
-    layer.y = box ? box.y + box.h / 2 : canvas.height / 2;
-    syncPhotoControls();
-  }
-
-  function applyCollageLayout(layoutName) {
-    if (!state.photos.length) return;
-    const W = canvas.width;
-    const H = canvas.height;
-    const pad = pxFromMm(state.bleedMm + state.collageGapMm);
-    const gap = pxFromMm(state.collageGapMm);
-    const innerW = Math.max(60, W - pad * 2);
-    const innerH = Math.max(60, H - pad * 2);
-
-    let cells = [];
-    if (layoutName === 'single') {
-      cells = [{ x: 0, y: 0, w: W, h: H }];
-    } else if (layoutName === 'split2h') {
-      const cw = (innerW - gap) / 2;
-      cells = [
-        { x: pad, y: pad, w: cw, h: innerH },
-        { x: pad + cw + gap, y: pad, w: cw, h: innerH }
-      ];
-    } else if (layoutName === 'split2v') {
-      const ch = (innerH - gap) / 2;
-      cells = [
-        { x: pad, y: pad, w: innerW, h: ch },
-        { x: pad, y: pad + ch + gap, w: innerW, h: ch }
-      ];
-    } else if (layoutName === 'wrap3') {
-      const cw = (innerW - gap * 2) / 3;
-      cells = [
-        { x: pad, y: pad, w: cw, h: innerH },
-        { x: pad + cw + gap, y: pad, w: cw, h: innerH },
-        { x: pad + (cw + gap) * 2, y: pad, w: cw, h: innerH }
-      ];
-    } else if (layoutName === 'grid4') {
-      const cw = (innerW - gap) / 2;
-      const ch = (innerH - gap) / 2;
-      cells = [
-        { x: pad, y: pad, w: cw, h: ch },
-        { x: pad + cw + gap, y: pad, w: cw, h: ch },
-        { x: pad, y: pad + ch + gap, w: cw, h: ch },
-        { x: pad + cw + gap, y: pad + ch + gap, w: cw, h: ch }
-      ];
+  function buildMaskPath(targetCtx, mask, w, h) {
+    const hw = w / 2, hh = h / 2;
+    targetCtx.beginPath();
+    if (mask === 'circle') {
+      const r = Math.min(hw, hh);
+      targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+    } else if (mask === 'rounded') {
+      const r = Math.min(hw, hh) * 0.22;
+      targetCtx.moveTo(-hw + r, -hh);
+      targetCtx.arcTo(hw, -hh, hw, hh, r);
+      targetCtx.arcTo(hw, hh, -hw, hh, r);
+      targetCtx.arcTo(-hw, hh, -hw, -hh, r);
+      targetCtx.arcTo(-hw, -hh, hw, -hh, r);
+      targetCtx.closePath();
+    } else if (mask === 'heart') {
+      const s = Math.min(w, h);
+      const topY = -s * 0.22;
+      const botY = s * 0.46;
+      targetCtx.moveTo(0, topY);
+      targetCtx.bezierCurveTo(0, -s * 0.48, -s * 0.50, -s * 0.48, -s * 0.50, -s * 0.12);
+      targetCtx.bezierCurveTo(-s * 0.50, s * 0.16, -s * 0.16, s * 0.30, 0, botY);
+      targetCtx.bezierCurveTo(s * 0.16, s * 0.30, s * 0.50, s * 0.16, s * 0.50, -s * 0.12);
+      targetCtx.bezierCurveTo(s * 0.50, -s * 0.48, 0, -s * 0.48, 0, topY);
+      targetCtx.closePath();
+    } else if (mask === 'arch') {
+      const r = Math.min(hw, hh * 0.95);
+      const archCenterY = -hh + r;
+      targetCtx.arc(0, archCenterY, r, Math.PI, 0, false);
+      targetCtx.lineTo(r, hh);
+      targetCtx.lineTo(-r, hh);
+      targetCtx.closePath();
+    } else {
+      targetCtx.rect(-hw, -hh, w, h);
     }
+  }
 
-    state.photos.forEach((layer, idx) => {
-      if (layoutName === 'single') {
-        fitLayerToZone(layer, 'cover', null);
-      } else {
-        const cell = cells[idx % cells.length];
-        fitLayerToZone(layer, 'cover', { x: cell.x, y: cell.y, w: cell.w, h: cell.h });
-      }
-    });
-    render();
+  function getLayerFrameSize(p) {
+    const scale = p.frameScale || 1;
+    if (p.mask === 'circle' || p.mask === 'heart') {
+      const side = Math.min(p.baseW, p.baseH) * scale;
+      return { w: side, h: side };
+    }
+    if (p.mask === 'arch') {
+      const aw = Math.min(p.baseW, p.baseH * 0.85) * scale;
+      const ah = Math.min(p.baseH, aw * 1.32);
+      return { w: aw, h: ah };
+    }
+    return { w: p.baseW * scale, h: p.baseH * scale };
   }
 
   function drawScene(targetCtx, includeGuides) {
@@ -277,65 +253,52 @@
       targetCtx.scale(-1, 1);
     }
 
-    if (!state.photos.length) {
+    if (state.photos.length === 0) {
       targetCtx.fillStyle = '#e2e8f0';
       targetCtx.fillRect(0, 0, W, H);
       targetCtx.fillStyle = '#475569';
       targetCtx.font = 'bold ' + Math.round(W * 0.03) + 'px sans-serif';
       targetCtx.textAlign = 'center';
-      targetCtx.fillText('Click "+ Add Photo(s)" on the left to build single prints or multi-photo collages', W / 2, H / 2);
-    }
+      targetCtx.fillText('Click "+ Add Photo(s)" on the left to build a single print or masked collage', W / 2, H / 2);
+    } else {
+      state.photos.forEach(p => {
+        const src = state.compareOrig ? p.img : (p.gradedCanvas || p.img);
+        const frame = getLayerFrameSize(p);
+        p._drawW = frame.w;
+        p._drawH = frame.h;
 
-    state.photos.forEach(p => {
-      const source = (state.compareOrig || !p.gradedCanvas) ? p.img : p.gradedCanvas;
-      const scaleRatio = p.baseScale * p.scale * (p.img.width / source.width);
-      const drawW = source.width * scaleRatio;
-      const drawH = source.height * scaleRatio;
+        targetCtx.save();
+        targetCtx.translate(p.cx, p.cy);
+        targetCtx.rotate((p.rot * Math.PI) / 180);
 
-      targetCtx.save();
-      if (p.clipBox) {
-        targetCtx.beginPath();
-        targetCtx.rect(p.clipBox.x, p.clipBox.y, p.clipBox.w, p.clipBox.h);
+        targetCtx.save();
+        buildMaskPath(targetCtx, p.mask, frame.w, frame.h);
         targetCtx.clip();
-      }
 
-      targetCtx.translate(p.x, p.y);
-      if (p.rotDeg) targetCtx.rotate((p.rotDeg * Math.PI) / 180);
-
-      if (p.borderPx > 0 && !p.clipBox) {
-        const b = p.borderPx * 3;
-        targetCtx.fillStyle = '#ffffff';
-        targetCtx.shadowColor = 'rgba(0,0,0,0.28)';
-        targetCtx.shadowBlur = b * 0.8;
-        targetCtx.fillRect(-drawW / 2 - b, -drawH / 2 - b, drawW + b * 2, drawH + b * 2);
-        targetCtx.shadowColor = 'transparent';
-      }
-
-      targetCtx.drawImage(source, -drawW / 2, -drawH / 2, drawW, drawH);
-      targetCtx.restore();
-
-      if (p.clipBox && p.borderPx > 0) {
-        targetCtx.save();
-        targetCtx.strokeStyle = '#ffffff';
-        targetCtx.lineWidth = p.borderPx * 2;
-        targetCtx.strokeRect(p.clipBox.x, p.clipBox.y, p.clipBox.w, p.clipBox.h);
+        const coverScale = Math.max(frame.w / src.width, frame.h / src.height) * p.zoom;
+        const imgW = src.width * coverScale;
+        const imgH = src.height * coverScale;
+        targetCtx.drawImage(src, -imgW / 2 + p.panX, -imgH / 2 + p.panY, imgW, imgH);
         targetCtx.restore();
-      }
 
-      p._hitBox = p.clipBox
-        ? { x: p.clipBox.x, y: p.clipBox.y, w: p.clipBox.w, h: p.clipBox.h }
-        : { x: p.x - drawW / 2, y: p.y - drawH / 2, w: drawW, h: drawH };
+        if (p.borderPx > 0) {
+          buildMaskPath(targetCtx, p.mask, frame.w, frame.h);
+          targetCtx.lineWidth = p.borderPx * 3;
+          targetCtx.strokeStyle = p.borderColor;
+          targetCtx.lineJoin = 'round';
+          targetCtx.stroke();
+        }
 
-      if (includeGuides && p.id === state.activePhotoId && !state.activeTextId) {
-        targetCtx.save();
-        targetCtx.strokeStyle = '#38bdf8';
-        targetCtx.lineWidth = Math.max(4, W * 0.003);
-        targetCtx.setLineDash([14, 10]);
-        const hb = p._hitBox;
-        targetCtx.strokeRect(hb.x, hb.y, hb.w, hb.h);
+        if (includeGuides && p.id === state.activePhotoId) {
+          buildMaskPath(targetCtx, p.mask, frame.w, frame.h);
+          targetCtx.lineWidth = Math.max(4, W * 0.003);
+          targetCtx.setLineDash([14, 10]);
+          targetCtx.strokeStyle = '#38bdf8';
+          targetCtx.stroke();
+        }
         targetCtx.restore();
-      }
-    });
+      });
+    }
 
     state.texts.forEach(t => {
       const pxSize = Math.round((t.sizePt / 72) * DPI);
@@ -363,7 +326,7 @@
 
       if (includeGuides && t.id === state.activeTextId) {
         targetCtx.shadowColor = 'transparent';
-        targetCtx.strokeStyle = '#38bdf8';
+        targetCtx.strokeStyle = '#f59e0b';
         targetCtx.lineWidth = Math.max(3, W * 0.003);
         targetCtx.setLineDash([12, 8]);
         targetCtx.strokeRect(t.x - t._w / 2, t.y - t._h / 2, t._w, t._h);
@@ -419,14 +382,86 @@
     drawScene(ctx, true);
   }
 
+  function fitSingleLayer(p, mode) {
+    if (!p) return;
+    const W = canvas.width, H = canvas.height;
+    const inset = mode === 'safe' ? pxFromMm(state.bleedMm + state.safeMm) * 2 : 0;
+    p.cx = W / 2;
+    p.cy = H / 2;
+    p.baseW = Math.max(60, W - inset);
+    p.baseH = Math.max(60, H - inset);
+    p.frameScale = 1;
+    p.panX = 0;
+    p.panY = 0;
+    syncPhotoControls();
+    render();
+  }
+
+  function applyCollageLayout(type) {
+    if (!state.photos.length) return;
+    const W = canvas.width, H = canvas.height;
+    const gap = pxFromMm(state.collageGapMm);
+    const pad = type === 'single' ? 0 : pxFromMm(state.bleedMm);
+    const availW = W - pad * 2;
+    const availH = H - pad * 2;
+
+    let cells = [];
+    if (type === 'single') {
+      cells = [{ x: W / 2, y: H / 2, w: W, h: H }];
+    } else if (type === 'split2h') {
+      const cw = (availW - gap) / 2;
+      cells = [
+        { x: pad + cw / 2, y: H / 2, w: cw, h: availH },
+        { x: pad + cw + gap + cw / 2, y: H / 2, w: cw, h: availH }
+      ];
+    } else if (type === 'split2v') {
+      const ch = (availH - gap) / 2;
+      cells = [
+        { x: W / 2, y: pad + ch / 2, w: availW, h: ch },
+        { x: W / 2, y: pad + ch + gap + ch / 2, w: availW, h: ch }
+      ];
+    } else if (type === 'wrap3') {
+      const cw = (availW - gap * 2) / 3;
+      for (let i = 0; i < 3; i++) {
+        cells.push({ x: pad + i * (cw + gap) + cw / 2, y: H / 2, w: cw, h: availH });
+      }
+    } else if (type === 'grid4') {
+      const cw = (availW - gap) / 2;
+      const ch = (availH - gap) / 2;
+      cells = [
+        { x: pad + cw / 2, y: pad + ch / 2, w: cw, h: ch },
+        { x: pad + cw + gap + cw / 2, y: pad + ch / 2, w: cw, h: ch },
+        { x: pad + cw / 2, y: pad + ch + gap + ch / 2, w: cw, h: ch },
+        { x: pad + cw + gap + cw / 2, y: pad + ch + gap + ch / 2, w: cw, h: ch }
+      ];
+    }
+
+    state.photos.forEach((p, idx) => {
+      const cell = cells[idx % cells.length];
+      p.cx = cell.x;
+      p.cy = cell.y;
+      p.baseW = cell.w;
+      p.baseH = cell.h;
+      p.frameScale = 1;
+      p.rot = 0;
+      p.panX = 0;
+      p.panY = 0;
+    });
+    syncPhotoControls();
+    render();
+  }
+
+  document.querySelectorAll('[data-layout]').forEach(btn => {
+    btn.onclick = () => applyCollageLayout(btn.dataset.layout);
+  });
+
   function renderPhotoLayersList() {
     const box = el('photoLayersList');
     box.innerHTML = '';
-    state.photos.slice().reverse().forEach((p, revIdx) => {
-      const num = state.photos.length - revIdx;
+    state.photos.forEach((p, i) => {
       const div = document.createElement('div');
-      div.className = 'layer-item' + (p.id === state.activePhotoId && !state.activeTextId ? ' active' : '');
-      div.innerHTML = '<span>Photo ' + num + ': ' + p.name + '</span><span>Select</span>';
+      div.className = 'layer-item' + (p.id === state.activePhotoId ? ' active' : '');
+      div.innerHTML = '<span>Photo ' + (i + 1) + ': ' + p.name.slice(0, 18) + '</span><span>' + p.mask.toUpperCase() + '</span>';
       div.onclick = () => selectPhoto(p.id);
       box.appendChild(div);
     });
@@ -435,22 +470,25 @@
 
   function syncPhotoControls() {
     const p = state.photos.find(x => x.id === state.activePhotoId);
+    renderPhotoLayersList();
     if (!p) return;
-    const zPct = Math.round(p.scale * 100);
-    el('zoomSlider').value = zPct;
-    el('zoomVal').textContent = zPct + '%';
-    el('rotSlider').value = p.rotDeg;
-    el('rotVal').textContent = p.rotDeg + '°';
+    el('maskSelect').value = p.mask;
+    el('frameSizeSlider').value = Math.round(p.frameScale * 100);
+    el('frameSizeVal').textContent = Math.round(p.frameScale * 100) + '%';
+    el('zoomSlider').value = Math.round(p.zoom * 100);
+    el('zoomVal').textContent = Math.round(p.zoom * 100) + '%';
+    el('rotSlider').value = p.rot;
+    el('rotVal').textContent = p.rot + '°';
     el('borderSlider').value = p.borderPx;
-    el('borderVal').textContent = p.borderPx + ' px';
+    el('borderVal').textContent = p.borderPx;
+    el('borderColorInput').value = p.borderColor;
   }
 
   function selectPhoto(id) {
     state.activePhotoId = id;
     state.activeTextId = null;
-    syncPhotoControls();
-    renderPhotoLayersList();
     renderTextLayersList();
+    syncPhotoControls();
     render();
   }
 
@@ -458,40 +496,37 @@
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     let loaded = 0;
-    files.forEach((file, idx) => {
+    files.forEach(file => {
       const img = new Image();
       img.onload = () => {
+        const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         const layer = {
-          id: 'ph_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
-          name: file.name.length > 20 ? file.name.slice(0, 18) + '…' : file.name,
+          id,
+          name: file.name || 'Image',
           img,
           gradedCanvas: null,
-          baseScale: 1,
-          scale: 1,
-          rotDeg: 0,
-          borderPx: state.photos.length > 0 || files.length > 1 ? 4 : 0,
-          x: canvas.width / 2,
-          y: canvas.height / 2,
-          clipBox: null
+          cx: canvas.width / 2,
+          cy: canvas.height / 2,
+          baseW: canvas.width,
+          baseH: canvas.height,
+          frameScale: 1,
+          zoom: 1,
+          panX: 0,
+          panY: 0,
+          rot: 0,
+          mask: 'rect',
+          borderPx: 0,
+          borderColor: '#ffffff'
         };
         gradeSinglePhoto(layer);
         state.photos.push(layer);
-        fitLayerToZone(layer, state.photos.length > 1 ? 'safe' : 'cover', null);
-        if (state.photos.length > 1 && files.length === 1) {
-          layer.scale = 0.55;
-          layer.x = canvas.width * (0.35 + (state.photos.length % 3) * 0.15);
-          layer.y = canvas.height * (0.35 + (state.photos.length % 2) * 0.25);
-        }
-        state.activePhotoId = layer.id;
-        state.activeTextId = null;
+        state.activePhotoId = id;
         loaded++;
         if (loaded === files.length) {
-          if (files.length === 2 && state.photos.length === 2) applyCollageLayout('split2h');
-          else if (files.length === 3 && state.photos.length === 3) applyCollageLayout('wrap3');
-          else if (files.length >= 4 && state.photos.length === files.length) applyCollageLayout('grid4');
-          syncPhotoControls();
-          renderPhotoLayersList();
-          render();
+          if (state.photos.length === 1) applyCollageLayout('single');
+          else if (state.photos.length === 2) applyCollageLayout('split2h');
+          else if (state.photos.length === 3) applyCollageLayout('wrap3');
+          else applyCollageLayout('grid4');
         }
       };
       img.src = URL.createObjectURL(file);
@@ -499,17 +534,29 @@
     e.target.value = '';
   });
 
-  document.querySelectorAll('[data-layout]').forEach(btn => {
-    btn.onclick = () => applyCollageLayout(btn.dataset.layout);
-  });
+  el('maskSelect').onchange = e => {
+    const p = state.photos.find(x => x.id === state.activePhotoId);
+    if (!p) return;
+    p.mask = e.target.value;
+    if (p.mask !== 'rect' && p.frameScale === 1 && state.photos.length === 1) {
+      p.frameScale = 0.82;
+    }
+    syncPhotoControls();
+    render();
+  };
 
-  el('bgColorInput').oninput = e => { state.bgColor = e.target.value; render(); };
-  el('collageGapMm').oninput = e => { state.collageGapMm = Math.max(0, Number(e.target.value) || 0); };
+  el('frameSizeSlider').oninput = e => {
+    const p = state.photos.find(x => x.id === state.activePhotoId);
+    if (!p) return;
+    p.frameScale = Number(e.target.value) / 100;
+    el('frameSizeVal').textContent = e.target.value + '%';
+    render();
+  };
 
   el('zoomSlider').oninput = e => {
     const p = state.photos.find(x => x.id === state.activePhotoId);
     if (!p) return;
-    p.scale = Number(e.target.value) / 100;
+    p.zoom = Number(e.target.value) / 100;
     el('zoomVal').textContent = e.target.value + '%';
     render();
   };
@@ -517,8 +564,8 @@
   el('rotSlider').oninput = e => {
     const p = state.photos.find(x => x.id === state.activePhotoId);
     if (!p) return;
-    p.rotDeg = Number(e.target.value);
-    el('rotVal').textContent = p.rotDeg + '°';
+    p.rot = Number(e.target.value);
+    el('rotVal').textContent = p.rot + '°';
     render();
   };
 
@@ -526,17 +573,27 @@
     const p = state.photos.find(x => x.id === state.activePhotoId);
     if (!p) return;
     p.borderPx = Number(e.target.value);
-    el('borderVal').textContent = p.borderPx + ' px';
+    el('borderVal').textContent = p.borderPx;
     render();
   };
 
+  el('borderColorInput').oninput = e => {
+    const p = state.photos.find(x => x.id === state.activePhotoId);
+    if (!p) return;
+    p.borderColor = e.target.value;
+    render();
+  };
+
+  el('bgColorInput').oninput = e => { state.bgColor = e.target.value; render(); };
+  el('collageGapMm').oninput = e => { state.collageGapMm = Math.max(0, Number(e.target.value) || 0); };
+
   el('fitCoverBtn').onclick = () => {
     const p = state.photos.find(x => x.id === state.activePhotoId);
-    if (p) { fitLayerToZone(p, 'cover', null); render(); }
+    fitSingleLayer(p, 'cover');
   };
   el('fitSafeBtn').onclick = () => {
     const p = state.photos.find(x => x.id === state.activePhotoId);
-    if (p) { fitLayerToZone(p, 'safe', null); render(); }
+    fitSingleLayer(p, 'safe');
   };
 
   el('photoUpBtn').onclick = () => {
@@ -545,7 +602,7 @@
       const tmp = state.photos[idx];
       state.photos[idx] = state.photos[idx + 1];
       state.photos[idx + 1] = tmp;
-      renderPhotoLayersList();
+      syncPhotoControls();
       render();
     }
   };
@@ -556,7 +613,7 @@
       const tmp = state.photos[idx];
       state.photos[idx] = state.photos[idx - 1];
       state.photos[idx - 1] = tmp;
-      renderPhotoLayersList();
+      syncPhotoControls();
       render();
     }
   };
@@ -565,7 +622,6 @@
     state.photos = state.photos.filter(x => x.id !== state.activePhotoId);
     state.activePhotoId = state.photos.length ? state.photos[state.photos.length - 1].id : null;
     syncPhotoControls();
-    renderPhotoLayersList();
     render();
   };
 
@@ -582,8 +638,7 @@
   function hitTestText(x, y) {
     for (let i = state.texts.length - 1; i >= 0; i--) {
       const t = state.texts[i];
-      const hw = (t._w || 200) / 2;
-      const hh = (t._h || 80) / 2;
+      const hw = (t._w || 200) / 2, hh = (t._h || 80) / 2;
       if (x >= t.x - hw && x <= t.x + hw && y >= t.y - hh && y <= t.y + hh) return t;
     }
     return null;
@@ -592,10 +647,10 @@
   function hitTestPhoto(x, y) {
     for (let i = state.photos.length - 1; i >= 0; i--) {
       const p = state.photos[i];
-      const hb = p._hitBox;
-      if (hb && x >= hb.x && x <= hb.x + hb.w && y >= hb.y && y <= hb.y + hb.h) return p;
+      const hw = (p._drawW || p.baseW) / 2, hh = (p._drawH || p.baseH) / 2;
+      if (x >= p.cx - hw && x <= p.cx + hw && y >= p.cy - hh && y <= p.cy + hh) return p;
     }
-    return state.photos.length ? state.photos[state.photos.length - 1] : null;
+    return null;
   }
 
   function onPointerDown(evt) {
@@ -604,23 +659,20 @@
     if (hitT) {
       selectText(hitT.id);
       state.dragMode = 'text';
-      state.dragStartX = pt.x;
-      state.dragStartY = pt.y;
-      state.origX = hitT.x;
-      state.origY = hitT.y;
+      state.dragStartX = pt.x; state.dragStartY = pt.y;
+      state.origX = hitT.x; state.origY = hitT.y;
       render();
       return;
     }
-    const hitP = hitTestPhoto(pt.x, pt.y);
+    const hitP = hitTestPhoto(pt.x, pt.y) || state.photos.find(x => x.id === state.activePhotoId);
     if (hitP) {
       selectPhoto(hitP.id);
-      state.dragMode = 'photo';
-      state.dragStartX = pt.x;
-      state.dragStartY = pt.y;
-      state.origX = hitP.x;
-      state.origY = hitP.y;
-      render();
+      state.dragMode = evt.shiftKey ? 'panInside' : 'photoMove';
+      state.dragStartX = pt.x; state.dragStartY = pt.y;
+      state.origX = evt.shiftKey ? hitP.panX : hitP.cx;
+      state.origY = evt.shiftKey ? hitP.panY : hitP.cy;
     }
+    render();
   }
 
   function onPointerMove(evt) {
@@ -632,9 +684,12 @@
     if (state.dragMode === 'text') {
       const t = state.texts.find(x => x.id === state.activeTextId);
       if (t) { t.x = state.origX + dx; t.y = state.origY + dy; }
-    } else if (state.dragMode === 'photo') {
+    } else if (state.dragMode === 'photoMove') {
       const p = state.photos.find(x => x.id === state.activePhotoId);
-      if (p) { p.x = state.origX + dx; p.y = state.origY + dy; }
+      if (p) { p.cx = state.origX + dx; p.cy = state.origY + dy; }
+    } else if (state.dragMode === 'panInside') {
+      const p = state.photos.find(x => x.id === state.activePhotoId);
+      if (p) { p.panX = state.origX + dx; p.panY = state.origY + dy; }
     }
     render();
   }
@@ -654,7 +709,7 @@
     state.texts.forEach(t => {
       const div = document.createElement('div');
       div.className = 'layer-item' + (t.id === state.activeTextId ? ' active' : '');
-      div.innerHTML = '<span>' + (t.text || '(Empty text)') + '</span><span>Edit</span>';
+      div.innerHTML = '<span>' + (t.text || '(Empty)') + '</span><span>TEXT</span>';
       div.onclick = () => selectText(t.id);
       box.appendChild(div);
     });
@@ -663,6 +718,8 @@
 
   function selectText(id) {
     state.activeTextId = id;
+    state.activePhotoId = null;
+    renderPhotoLayersList();
     const t = state.texts.find(x => x.id === id);
     if (t) {
       el('textContent').value = t.text;
@@ -674,7 +731,6 @@
       el('textBold').checked = t.bold;
       el('textShadow').checked = t.shadow;
     }
-    renderPhotoLayersList();
     renderTextLayersList();
     render();
   }
@@ -683,7 +739,7 @@
     const id = 'txt_' + Date.now();
     state.texts.push({
       id,
-      text: 'Always in Our Hearts',
+      text: 'Forever Loved',
       x: canvas.width / 2,
       y: canvas.height * 0.84,
       font: 'Georgia, serif',
@@ -755,49 +811,56 @@
   window.addEventListener('mouseup', () => { if (state.compareOrig) { state.compareOrig = false; render(); } });
   window.addEventListener('touchend', () => { if (state.compareOrig) { state.compareOrig = false; render(); } });
 
-  function getCleanExportDataUrl() {
+  function getCleanDataURL() {
     const expCanvas = document.createElement('canvas');
     expCanvas.width = canvas.width;
     expCanvas.height = canvas.height;
-    drawScene(expCanvas.getContext('2d'), false);
+    const expCtx = expCanvas.getContext('2d');
+    drawScene(expCtx, false);
     return expCanvas.toDataURL('image/png');
   }
 
   el('downloadPngBtn').onclick = () => {
-    const dataUrl = getCleanExportDataUrl();
     const fullW = (state.widthMm + state.bleedMm * 2).toFixed(0);
     const fullH = (state.heightMm + state.bleedMm * 2).toFixed(0);
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = 'sublimation-' + presetSelect.value + '-' + fullW + 'x' + fullH + 'mm-300dpi.png';
-    a.click();
+    const link = document.createElement('a');
+    link.download = 'sublimation-' + state.presetId + '-' + fullW + 'x' + fullH + 'mm-300dpi.png';
+    link.href = getCleanDataURL();
+    link.click();
   };
 
   el('printSheetBtn').onclick = () => {
-    const dataUrl = getCleanExportDataUrl();
+    const dataUrl = getCleanDataURL();
     const copies = Number(el('copiesSelect').value) || 1;
-    const withMarks = el('cropMarksToggle').checked;
+    const showTrim = el('cropMarksToggle').checked;
     const fullW = state.widthMm + state.bleedMm * 2;
     const fullH = state.heightMm + state.bleedMm * 2;
+
     const printBox = el('printContainer');
     printBox.innerHTML = '';
+    const sheet = document.createElement('div');
+    sheet.style.display = 'flex';
+    sheet.style.flexWrap = 'wrap';
+    sheet.style.gap = '6mm';
+    sheet.style.padding = '6mm';
 
     for (let i = 0; i < copies; i++) {
-      const wrap = document.createElement('div');
-      wrap.className = 'print-item' + (withMarks ? ' with-marks' : '');
-      wrap.style.width = fullW + 'mm';
-      wrap.style.height = fullH + 'mm';
+      const item = document.createElement('div');
+      item.style.width = fullW + 'mm';
+      item.style.height = fullH + 'mm';
+      if (showTrim) item.style.outline = '0.35mm dashed #64748b';
       const img = document.createElement('img');
       img.src = dataUrl;
       img.style.width = '100%';
       img.style.height = '100%';
       img.style.display = 'block';
-      wrap.appendChild(img);
-      printBox.appendChild(wrap);
+      item.appendChild(img);
+      sheet.appendChild(item);
     }
+    printBox.appendChild(sheet);
     setTimeout(() => window.print(), 150);
   };
 
   const urlBlank = new URLSearchParams(window.location.search).get('blank');
-  applyPreset(urlBlank || 'glass-150x100');
+  applyPreset(urlBlank || 'glass-15x10');
 })();
