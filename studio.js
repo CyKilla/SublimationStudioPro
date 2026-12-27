@@ -1,11 +1,11 @@
 (function () {
   const DPI = 300;
   const MM_PER_INCH = 25.4;
+  const mmToPx = mm => Math.round((mm / MM_PER_INCH) * DPI);
 
   const canvas = document.getElementById('studioCanvas');
   const ctx = canvas.getContext('2d');
 
-  // State
   const state = {
     presetId: 'glass-150x100',
     widthMm: 150,
@@ -16,63 +16,119 @@
     mirror: false,
     showGuides: true,
     compareOriginal: false,
-
     img: null,
     photoZoom: 100,
-    photoPanX: 0, // normalized offset relative to canvas width
-    photoPanY: 0,
-
-    colors: { sat: 26, vib: 24, shad: 24, high: -12, con: 12, bri: 4, warm: 8, sharp: 22 },
-
+    photoX: 0,
+    photoY: 0,
+    colours: { sat: 26, vib: 24, shad: 24, high: -12, con: 12, bri: 4, warm: 8, sharp: 22 },
     texts: [],
     selectedTextId: null,
-    dragging: null // { type: 'text' | 'photo', startX, startY, origX, origY }
+    dragMode: null,
+    dragStartX: 0,
+    dragStartY: 0,
+    origX: 0,
+    origY: 0
   };
 
-  // Elements
-  const presetSelect = document.getElementById('presetSelect');
-  const widthInput = document.getElementById('widthMm');
-  const heightInput = document.getElementById('heightMm');
-  const bleedInput = document.getElementById('bleedMm');
-  const safeInput = document.getElementById('safeMm');
-  const shapeSelect = document.getElementById('shapeSelect');
-  const mirrorToggle = document.getElementById('mirrorToggle');
-  const guidesToggle = document.getElementById('guidesToggle');
-  const zoomSlider = document.getElementById('zoomSlider');
-  const zoomVal = document.getElementById('zoomVal');
+  const els = {
+    tab1: document.getElementById('tabPage1'),
+    tab2: document.getElementById('tabPage2'),
+    panel1: document.getElementById('panelPage1'),
+    panel2: document.getElementById('panelPage2'),
+    goTo2: document.getElementById('goToPage2Btn'),
+    backTo1: document.getElementById('backToPage1Btn'),
+    title: document.getElementById('activeBlankTitle'),
+    subtitle: document.getElementById('activeBlankSubtitle'),
+    photoInput: document.getElementById('photoInput'),
+    presetSelect: document.getElementById('presetSelect'),
+    widthMm: document.getElementById('widthMm'),
+    heightMm: document.getElementById('heightMm'),
+    bleedMm: document.getElementById('bleedMm'),
+    safeMm: document.getElementById('safeMm'),
+    shapeSelect: document.getElementById('shapeSelect'),
+    mirrorToggle: document.getElementById('mirrorToggle'),
+    guidesToggle: document.getElementById('guidesToggle'),
+    zoomSlider: document.getElementById('zoomSlider'),
+    zoomVal: document.getElementById('zoomVal'),
+    fitCoverBtn: document.getElementById('fitCoverBtn'),
+    fitSafeBtn: document.getElementById('fitSafeBtn'),
+    centerPhotoBtn: document.getElementById('centerPhotoBtn'),
+    addTextBtn: document.getElementById('addTextBtn'),
+    textLayersList: document.getElementById('textLayersList'),
+    textEditorBox: document.getElementById('textEditorBox'),
+    textContent: document.getElementById('textContent'),
+    textFont: document.getElementById('textFont'),
+    textSize: document.getElementById('textSize'),
+    textColor: document.getElementById('textColor'),
+    strokeColor: document.getElementById('strokeColor'),
+    strokeWidth: document.getElementById('strokeWidth'),
+    textBold: document.getElementById('textBold'),
+    textShadow: document.getElementById('textShadow'),
+    deleteTextBtn: document.getElementById('deleteTextBtn'),
+    sat: document.getElementById('satSlider'),
+    vib: document.getElementById('vibSlider'),
+    shad: document.getElementById('shadSlider'),
+    high: document.getElementById('highSlider'),
+    con: document.getElementById('conSlider'),
+    bri: document.getElementById('briSlider'),
+    warm: document.getElementById('warmSlider'),
+    sharp: document.getElementById('sharpSlider'),
+    pressTemp: document.getElementById('pressTemp'),
+    pressTime: document.getElementById('pressTime'),
+    pressPressure: document.getElementById('pressPressure'),
+    pressMirrorNote: document.getElementById('pressMirrorNote'),
+    pressTip: document.getElementById('pressTip'),
+    exportDimInfo: document.getElementById('exportDimensionsInfo'),
+    printCopies: document.getElementById('printCopies'),
+    cropMarksToggle: document.getElementById('cropMarksToggle'),
+    downloadPngBtn: document.getElementById('downloadPngBtn'),
+    printExactBtn: document.getElementById('printExactBtn'),
+    compareBtn: document.getElementById('compareBtn'),
+    printArea: document.getElementById('printArea')
+  };
 
-  // Populate presets dropdown
-  function populateSelect() {
-    presetSelect.innerHTML = '';
-    window.SUBLIMATION_CATEGORIES.forEach(cat => {
-      const group = document.createElement('optgroup');
-      group.label = `${cat.icon} ${cat.title}`;
-      window.SUBLIMATION_PRESETS.filter(p => p.category === cat.id).forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p.id;
-        opt.textContent = p.name;
-        group.appendChild(opt);
-      });
-      presetSelect.appendChild(group);
+  function setStep(step) {
+    const isOne = step === 1;
+    els.tab1.classList.toggle('active', isOne);
+    els.tab2.classList.toggle('active', !isOne);
+    els.panel1.classList.toggle('active', isOne);
+    els.panel2.classList.toggle('active', !isOne);
+  }
+  els.tab1.addEventListener('click', () => setStep(1));
+  els.tab2.addEventListener('click', () => setStep(2));
+  els.goTo2.addEventListener('click', () => setStep(2));
+  els.backTo1.addEventListener('click', () => setStep(1));
+
+  function populatePresets() {
+    els.presetSelect.innerHTML = '';
+    window.SUBLIMATION_PRESETS.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      els.presetSelect.appendChild(opt);
     });
   }
 
-  // Page 1 / Page 2 navigation
-  function setStep(stepNum) {
-    document.getElementById('tabPage1').classList.toggle('active', stepNum === 1);
-    document.getElementById('tabPage2').classList.toggle('active', stepNum === 2);
-    document.getElementById('panelPage1').classList.toggle('active', stepNum === 1);
-    document.getElementById('panelPage2').classList.toggle('active', stepNum === 2);
+  function applyColourProfile(profileKey) {
+    const prof = window.COLOUR_PROFILES[profileKey] || window.COLOUR_PROFILES.neutral;
+    Object.assign(state.colours, prof);
+    syncColourSliders();
+    render();
   }
 
-  document.getElementById('tabPage1').addEventListener('click', () => setStep(1));
-  document.getElementById('tabPage2').addEventListener('click', () => setStep(2));
-  document.getElementById('goToPage2Btn').addEventListener('click', () => setStep(2));
-  document.getElementById('backToPage1Btn').addEventListener('click', () => setStep(1));
+  function syncColourSliders() {
+    const map = [
+      ['sat', 'satVal'], ['vib', 'vibVal'], ['shad', 'shadVal'], ['high', 'highVal'],
+      ['con', 'conVal'], ['bri', 'briVal'], ['warm', 'warmVal'], ['sharp', 'sharpVal']
+    ];
+    map.forEach(([key, labelId]) => {
+      els[key].value = state.colours[key];
+      document.getElementById(labelId).textContent = state.colours[key];
+    });
+  }
 
-  // Apply Preset
-  function applyPreset(id) {
-    const p = window.SUBLIMATION_PRESETS.find(item => item.id === id) || window.SUBLIMATION_PRESETS[0];
+  function loadPreset(id) {
+    const p = window.SUBLIMATION_PRESETS.find(x => x.id === id) || window.SUBLIMATION_PRESETS[0];
     state.presetId = p.id;
     state.widthMm = p.widthMm;
     state.heightMm = p.heightMm;
@@ -81,665 +137,522 @@
     state.shape = p.shape;
     state.mirror = p.mirror;
 
-    presetSelect.value = p.id;
-    widthInput.value = p.widthMm;
-    heightInput.value = p.heightMm;
-    bleedInput.value = p.bleedMm;
-    safeInput.value = p.safeMm;
-    shapeSelect.value = p.shape;
-    mirrorToggle.checked = p.mirror;
+    els.presetSelect.value = p.id;
+    els.widthMm.value = p.widthMm;
+    els.heightMm.value = p.heightMm;
+    els.bleedMm.value = p.bleedMm;
+    els.safeMm.value = p.safeMm;
+    els.shapeSelect.value = p.shape;
+    els.mirrorToggle.checked = p.mirror;
 
-    document.getElementById('activeBlankTitle').textContent = p.name;
-    document.getElementById('pressTemp').textContent = `${p.tempC} °C`;
-    document.getElementById('pressTime').textContent = `${p.timeSec} sec`;
-    document.getElementById('pressPressure').textContent = p.pressure;
-    document.getElementById('pressMirrorNote').textContent = p.mirror ? 'YES (Mirrored)' : 'NO (Do Not Mirror)';
-    document.getElementById('pressTip').textContent = p.tip;
+    els.title.textContent = p.name;
+    els.pressTemp.textContent = p.tempC + ' °C';
+    els.pressTime.textContent = p.timeSec + ' sec';
+    els.pressPressure.textContent = p.pressure;
+    els.pressMirrorNote.textContent = p.mirror ? 'YES — Mirror ON' : 'NO (Back-coated)';
+    els.pressTip.textContent = p.tip;
 
-    applyColorPreset(p.colorPreset || 'neutral');
-    updateExportBadge();
-    renderPreview();
+    applyColourProfile(p.colourProfile);
+    updateCanvasSize();
+    if (state.img) fitPhoto('cover');
+    render();
   }
 
-  function applyColorPreset(key) {
-    const preset = window.COLOUR_PRESETS[key] || window.COLOUR_PRESETS.neutral;
-    Object.assign(state.colors, preset);
-    syncColorSliders();
-    renderPreview();
+  function updateCanvasSize() {
+    const fullWmm = state.widthMm + state.bleedMm * 2;
+    const fullHmm = state.heightMm + state.bleedMm * 2;
+    canvas.width = mmToPx(fullWmm);
+    canvas.height = mmToPx(fullHmm);
+    els.subtitle.textContent = `Blank: ${state.widthMm}×${state.heightMm} mm | Full Bleed Print: ${fullWmm}×${fullHmm} mm`;
+    els.exportDimInfo.textContent = `Output: ${fullWmm} × ${fullHmm} mm (${canvas.width} × ${canvas.height} px @ 300 DPI)`;
   }
 
-  function syncColorSliders() {
-    const map = [
-      ['satSlider', 'satVal', 'sat'],
-      ['vibSlider', 'vibVal', 'vib'],
-      ['shadSlider', 'shadVal', 'shad'],
-      ['highSlider', 'highVal', 'high'],
-      ['conSlider', 'conVal', 'con'],
-      ['briSlider', 'briVal', 'bri'],
-      ['warmSlider', 'warmVal', 'warm'],
-      ['sharpSlider', 'sharpVal', 'sharp']
-    ];
-    map.forEach(([sliderId, valId, key]) => {
-      const v = state.colors[key];
-      document.getElementById(sliderId).value = v;
-      document.getElementById(valId).textContent = (v > 0 ? '+' : '') + v;
-    });
+  function fitPhoto(mode) {
+    if (!state.img) return;
+    let targetW = canvas.width;
+    let targetH = canvas.height;
+    if (mode === 'safe') {
+      const insetPx = mmToPx(state.bleedMm + state.safeMm) * 2;
+      targetW = Math.max(100, canvas.width - insetPx);
+      targetH = Math.max(100, canvas.height - insetPx);
+    }
+    const scaleX = targetW / state.img.width;
+    const scaleY = targetH / state.img.height;
+    const baseScale = mode === 'safe' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
+    state.photoZoom = Math.round((baseScale / Math.max(canvas.width / state.img.width, canvas.height / state.img.height)) * 100);
+    state.photoZoom = Math.max(20, Math.min(300, state.photoZoom));
+    els.zoomSlider.value = state.photoZoom;
+    els.zoomVal.textContent = state.photoZoom + '%';
+    state.photoX = 0;
+    state.photoY = 0;
   }
 
-  function mmToPx300(mm) {
-    return Math.round((mm / MM_PER_INCH) * DPI);
-  }
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
 
-  function getFullMm() {
-    return {
-      fullW: state.widthMm + state.bleedMm * 2,
-      fullH: state.heightMm + state.bleedMm * 2
-    };
-  }
+  function getProcessedPhotoCanvas(drawW, drawH) {
+    offCanvas.width = Math.max(1, Math.round(drawW));
+    offCanvas.height = Math.max(1, Math.round(drawH));
+    offCtx.drawImage(state.img, 0, 0, offCanvas.width, offCanvas.height);
 
-  function updateExportBadge() {
-    const { fullW, fullH } = getFullMm();
-    const pxW = mmToPx300(fullW);
-    const pxH = mmToPx300(fullH);
-    document.getElementById('exportDimensionsInfo').textContent =
-      `Full Print Size: ${fullW} × ${fullH} mm (${pxW} × ${pxH} px @ 300 DPI)`;
-  }
+    if (state.compareOriginal) return offCanvas;
+    const c = state.colours;
+    if (!c.sat && !c.vib && !c.shad && !c.high && !c.con && !c.bri && !c.warm && !c.sharp) {
+      return offCanvas;
+    }
 
-  // Pixel colour grading + mild unsharp mask
-  function processImagePixels(targetCtx, w, h) {
-    if (state.compareOriginal) return;
-    const c = state.colors;
-    if (!c.sat && !c.vib && !c.shad && !c.high && !c.con && !c.bri && !c.warm && !c.sharp) return;
-
-    const imgData = targetCtx.getImageData(0, 0, w, h);
+    const imgData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height);
     const d = imgData.data;
-
-    const satMul = 1 + c.sat / 100;
-    const vibAmt = c.vib / 100;
-    const shadAmt = c.shad / 100;
-    const highAmt = c.high / 100;
-    const conFactor = (259 * (c.con * 2 + 255)) / (255 * (259 - c.con * 2));
-    const briOffset = c.bri * 1.8;
+    const satF = 1 + c.sat / 100;
+    const vibF = c.vib / 100;
+    const shadF = c.shad / 100;
+    const highF = c.high / 100;
+    const conF = (259 * (c.con * 2 + 255)) / (255 * (259 - c.con * 2));
+    const briAdd = c.bri * 1.8;
     const warmR = c.warm * 0.9;
     const warmB = -c.warm * 0.9;
 
     for (let i = 0; i < d.length; i += 4) {
-      let r = d[i];
-      let g = d[i + 1];
-      let b = d[i + 2];
+      let r = d[i], g = d[i + 1], b = d[i + 2];
 
-      // Brightness & Warmth
-      r += briOffset + warmR;
-      g += briOffset;
-      b += briOffset + warmB;
-
-      // Shadow Lift & Highlight Protection
       const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      if (shadAmt !== 0 && lum < 0.55) {
-        const lift = (1 - lum / 0.55) * shadAmt * 65;
+      if (shadF !== 0 && lum < 0.55) {
+        const lift = shadF * Math.pow(1 - lum / 0.55, 1.5) * 85;
         r += lift; g += lift; b += lift;
       }
-      if (highAmt !== 0 && lum > 0.6) {
-        const pull = ((lum - 0.6) / 0.4) * highAmt * 55;
+      if (highF !== 0 && lum > 0.6) {
+        const pull = highF * ((lum - 0.6) / 0.4) * 75;
         r += pull; g += pull; b += pull;
       }
 
-      // Contrast
-      if (c.con !== 0) {
-        r = conFactor * (r - 128) + 128;
-        g = conFactor * (g - 128) + 128;
-        b = conFactor * (b - 128) + 128;
-      }
+      r = conF * (r - 128) + 128 + briAdd + warmR;
+      g = conF * (g - 128) + 128 + briAdd;
+      b = conF * (b - 128) + 128 + briAdd + warmB;
 
-      // Saturation & Vibrance
       const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-      const maxC = Math.max(r, g, b);
-      const minC = Math.min(r, g, b);
-      const curSat = (maxC - minC) / 255;
-      const dynSat = satMul + vibAmt * (1 - curSat);
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      const curSat = maxC === 0 ? 0 : (maxC - minC) / 255;
+      const effSat = satF + vibF * (1 - curSat);
 
-      r = gray + (r - gray) * dynSat;
-      g = gray + (g - gray) * dynSat;
-      b = gray + (b - gray) * dynSat;
+      r = gray + (r - gray) * effSat;
+      g = gray + (g - gray) * effSat;
+      b = gray + (b - gray) * effSat;
 
       d[i]     = r < 0 ? 0 : r > 255 ? 255 : r;
       d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
       d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
     }
 
-    // Optional crispness pass
     if (c.sharp > 0) {
-      const copy = new Uint8ClampedArray(d);
-      const amt = (c.sharp / 100) * 0.75;
+      const w = offCanvas.width, h = offCanvas.height;
+      const src = new Uint8ClampedArray(d);
+      const amt = c.sharp / 140;
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
           const idx = (y * w + x) * 4;
           for (let ch = 0; ch < 3; ch++) {
-            const center = copy[idx + ch] * 5;
-            const neighbors =
-              copy[idx - 4 + ch] +
-              copy[idx + 4 + ch] +
-              copy[idx - w * 4 + ch] +
-              copy[idx + w * 4 + ch];
-            const val = copy[idx + ch] + (center - neighbors) * amt * 0.25;
-            d[idx + ch] = val < 0 ? 0 : val > 255 ? 255 : val;
+            const val = src[idx + ch] * 5
+              - src[idx - 4 + ch] - src[idx + 4 + ch]
+              - src[idx - w * 4 + ch] - src[idx + w * 4 + ch];
+            const res = src[idx + ch] + (val - src[idx + ch]) * amt;
+            d[idx + ch] = res < 0 ? 0 : res > 255 ? 255 : res;
           }
         }
       }
     }
 
-    targetCtx.putImageData(imgData, 0, 0);
+    offCtx.putImageData(imgData, 0, 0);
+    return offCanvas;
   }
 
-  // Core renderer (used for both live preview and 300 DPI export)
-  function renderScene(targetCanvas, includeGuides) {
-    const tCtx = targetCanvas.getContext('2d');
-    const W = targetCanvas.width;
-    const H = targetCanvas.height;
-    const { fullW, fullH } = getFullMm();
+  function render(forExport = false) {
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    tCtx.save();
-    tCtx.fillStyle = '#ffffff';
-    tCtx.fillRect(0, 0, W, H);
-
-    // Mirror artwork if enabled
-    if (state.mirror) {
-      tCtx.translate(W, 0);
-      tCtx.scale(-1, 1);
+    if (state.mirror && (!state.compareOriginal || forExport)) {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
     }
 
-    // 1. Draw Photo
     if (state.img) {
-      const imgAspect = state.img.width / state.img.height;
-      const canvasAspect = W / H;
-      let baseW, baseH;
-      if (imgAspect > canvasAspect) {
-        baseH = H;
-        baseW = H * imgAspect;
-      } else {
-        baseW = W;
-        baseH = W / imgAspect;
-      }
-      const scale = state.photoZoom / 100;
-      const drawW = baseW * scale;
-      const drawH = baseH * scale;
-      const drawX = (W - drawW) / 2 + state.photoPanX * W;
-      const drawY = (H - drawH) / 2 + state.photoPanY * H;
+      const coverScale = Math.max(canvas.width / state.img.width, canvas.height / state.img.height);
+      const scale = coverScale * (state.photoZoom / 100);
+      const drawW = state.img.width * scale;
+      const drawH = state.img.height * scale;
+      const x = (canvas.width - drawW) / 2 + state.photoX;
+      const y = (canvas.height - drawH) / 2 + state.photoY;
 
-      tCtx.drawImage(state.img, drawX, drawY, drawW, drawH);
-      processImagePixels(tCtx, W, H);
-    } else if (includeGuides) {
-      // Friendly placeholder on live screen only
-      tCtx.fillStyle = '#e2e8f0';
-      tCtx.fillRect(0, 0, W, H);
-      tCtx.fillStyle = '#475569';
-      tCtx.textAlign = 'center';
-      tCtx.font = `600 ${Math.round(H * 0.05)}px sans-serif`;
-      tCtx.fillText('Click "Load / Replace Photo" on Page 1', W / 2, H / 2 - H * 0.02);
-      tCtx.font = `${Math.round(H * 0.034)}px sans-serif`;
-      tCtx.fillText('or drag an image file straight onto this canvas', W / 2, H / 2 + H * 0.045);
+      const procW = Math.min(drawW, 2400);
+      const procH = Math.round(procW * (state.img.height / state.img.width));
+      const processed = getProcessedPhotoCanvas(procW, procH);
+      ctx.drawImage(processed, x, y, drawW, drawH);
+    } else if (!forExport) {
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#334155';
+      ctx.font = `bold ${Math.round(canvas.width * 0.032)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Click "Load / Replace Photo" on the left (or drop an image here)', canvas.width / 2, canvas.height / 2);
     }
 
-    // 2. Draw Free-Draggable Text Layers (scaled proportionally to mm height)
-    const pxPerMm = H / fullH;
-    state.texts.forEach(layer => {
-      const fontPx = Math.max(8, layer.sizePt * 0.3528 * pxPerMm * 1.4);
-      const x = layer.xNorm * W;
-      const y = layer.yNorm * H;
-
-      tCtx.save();
-      tCtx.font = `${layer.bold ? 'bold ' : ''}${fontPx}px ${layer.font}`;
-      tCtx.textAlign = 'center';
-      tCtx.textBaseline = 'middle';
-
-      if (layer.shadow) {
-        tCtx.shadowColor = 'rgba(0,0,0,0.55)';
-        tCtx.shadowBlur = fontPx * 0.16;
-        tCtx.shadowOffsetY = fontPx * 0.06;
+    state.texts.forEach(t => {
+      const pxSize = Math.round((t.sizePt / 72) * DPI);
+      ctx.save();
+      ctx.font = `${t.bold ? 'bold ' : ''}${pxSize}px ${t.font}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (t.shadow) {
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = Math.round(pxSize * 0.18);
+        ctx.shadowOffsetY = Math.round(pxSize * 0.06);
       }
-
-      if (layer.strokeWidth > 0) {
-        tCtx.lineJoin = 'round';
-        tCtx.lineWidth = (layer.strokeWidth * 0.35) * pxPerMm;
-        tCtx.strokeStyle = layer.strokeColor;
-        tCtx.strokeText(layer.text, x, y);
+      if (t.strokeWidth > 0) {
+        ctx.lineWidth = t.strokeWidth * 3;
+        ctx.strokeStyle = t.strokeColor;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(t.text, t.x, t.y);
       }
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, t.x, t.y);
 
-      tCtx.fillStyle = layer.color;
-      tCtx.fillText(layer.text, x, y);
+      const metrics = ctx.measureText(t.text);
+      t._w = metrics.width + 24;
+      t._h = pxSize * 1.25;
 
-      // Selection box on preview only
-      if (includeGuides && layer.id === state.selectedTextId) {
-        const metrics = tCtx.measureText(layer.text || ' ');
-        const boxW = metrics.width + fontPx * 0.6;
-        const boxH = fontPx * 1.3;
-        tCtx.shadowColor = 'transparent';
-        tCtx.strokeStyle = '#38bdf8';
-        tCtx.lineWidth = 2;
-        tCtx.setLineDash([5, 4]);
-        tCtx.strokeRect(x - boxW / 2, y - boxH / 2, boxW, boxH);
+      if (!forExport && t.id === state.selectedTextId && state.showGuides) {
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 8]);
+        ctx.strokeRect(t.x - t._w / 2, t.y - t._h / 2, t._w, t._h);
       }
-      tCtx.restore();
+      ctx.restore();
     });
 
-    tCtx.restore();
+    ctx.restore();
 
-    // 3. Draw Bleed / Cut / Safe Guides on top (unmirrored coordinates, symmetric)
-    if (includeGuides && state.showGuides) {
-      const bleedPxX = (state.bleedMm / fullW) * W;
-      const bleedPxY = (state.bleedMm / fullH) * H;
-      const safePxX = ((state.bleedMm + state.safeMm) / fullW) * W;
-      const safePxY = ((state.bleedMm + state.safeMm) / fullH) * H;
-
-      tCtx.save();
-      // Shaded red bleed overhang
-      tCtx.fillStyle = 'rgba(239, 68, 68, 0.22)';
-      if (state.shape === 'circle') {
-        tCtx.beginPath();
-        tCtx.rect(0, 0, W, H);
-        tCtx.ellipse(W / 2, H / 2, W / 2 - bleedPxX, H / 2 - bleedPxY, 0, 0, Math.PI * 2, true);
-        tCtx.fill();
-
-        // Cut circle
-        tCtx.strokeStyle = '#ffffff';
-        tCtx.lineWidth = 2;
-        tCtx.setLineDash([7, 5]);
-        tCtx.beginPath();
-        tCtx.ellipse(W / 2, H / 2, W / 2 - bleedPxX, H / 2 - bleedPxY, 0, 0, Math.PI * 2);
-        tCtx.stroke();
-
-        // Safe circle
-        tCtx.strokeStyle = '#10b981';
-        tCtx.beginPath();
-        tCtx.ellipse(W / 2, H / 2, Math.max(4, W / 2 - safePxX), Math.max(4, H / 2 - safePxY), 0, 0, Math.PI * 2);
-        tCtx.stroke();
-      } else {
-        // Top, bottom, left, right bleed bands
-        tCtx.fillRect(0, 0, W, bleedPxY);
-        tCtx.fillRect(0, H - bleedPxY, W, bleedPxY);
-        tCtx.fillRect(0, bleedPxY, bleedPxX, H - bleedPxY * 2);
-        tCtx.fillRect(W - bleedPxX, bleedPxY, bleedPxX, H - bleedPxY * 2);
-
-        // Blank cut line
-        tCtx.strokeStyle = '#ffffff';
-        tCtx.lineWidth = 2;
-        tCtx.setLineDash([8, 5]);
-        tCtx.strokeRect(bleedPxX, bleedPxY, W - bleedPxX * 2, H - bleedPxY * 2);
-
-        // Safe zone
-        if (state.safeMm > 0) {
-          tCtx.strokeStyle = '#10b981';
-          tCtx.lineWidth = 2;
-          tCtx.setLineDash([5, 5]);
-          tCtx.strokeRect(safePxX, safePxY, W - safePxX * 2, H - safePxY * 2);
-        }
-      }
-      tCtx.restore();
+    if (!forExport && state.showGuides) {
+      drawGuides();
     }
   }
 
-  function renderPreview() {
-    const { fullW, fullH } = getFullMm();
-    const maxDim = 920;
-    if (fullW >= fullH) {
-      canvas.width = maxDim;
-      canvas.height = Math.max(120, Math.round((fullH / fullW) * maxDim));
+  function drawGuides() {
+    const bPx = mmToPx(state.bleedMm);
+    const sPx = mmToPx(state.bleedMm + state.safeMm);
+    const w = canvas.width, h = canvas.height;
+    ctx.save();
+
+    if (state.shape === 'circle') {
+      const cx = w / 2, cy = h / 2;
+      const rCut = Math.min(w, h) / 2 - bPx;
+      const rSafe = Math.max(10, rCut - mmToPx(state.safeMm));
+
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.arc(cx, cy, rCut, 0, Math.PI * 2, true);
+      ctx.fill();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rCut, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rSafe, 0, Math.PI * 2);
+      ctx.stroke();
     } else {
-      canvas.height = maxDim;
-      canvas.width = Math.max(120, Math.round((fullW / fullH) * maxDim));
+      if (bPx > 0) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+        ctx.fillRect(0, 0, w, bPx);
+        ctx.fillRect(0, h - bPx, w, bPx);
+        ctx.fillRect(0, bPx, bPx, h - bPx * 2);
+        ctx.fillRect(w - bPx, bPx, bPx, h - bPx * 2);
+      }
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([16, 10]);
+      ctx.strokeRect(bPx, bPx, w - bPx * 2, h - bPx * 2);
+
+      ctx.strokeStyle = '#22c55e';
+      ctx.strokeRect(sPx, sPx, w - sPx * 2, h - sPx * 2);
     }
-    renderScene(canvas, true);
+    ctx.restore();
   }
 
-  // TEXT LAYER MANAGEMENT + FREE MOUSE DRAGGING
-  function renderTextLayerList() {
-    const listEl = document.getElementById('textLayersList');
-    const editorEl = document.getElementById('textEditorBox');
-    listEl.innerHTML = '';
+  function clientToCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    let cx = (e.clientX - rect.left) * scaleX;
+    const cy = (e.clientY - rect.top) * scaleY;
+    if (state.mirror && !state.compareOriginal) {
+      cx = canvas.width - cx;
+    }
+    return { x: cx, y: cy };
+  }
 
+  canvas.addEventListener('pointerdown', e => {
+    const pt = clientToCanvasCoords(e);
+    canvas.setPointerCapture(e.pointerId);
+
+    for (let i = state.texts.length - 1; i >= 0; i--) {
+      const t = state.texts[i];
+      const hw = (t._w || 200) / 2;
+      const hh = (t._h || 80) / 2;
+      if (pt.x >= t.x - hw && pt.x <= t.x + hw && pt.y >= t.y - hh && pt.y <= t.y + hh) {
+        selectText(t.id);
+        state.dragMode = 'text';
+        state.dragStartX = pt.x;
+        state.dragStartY = pt.y;
+        state.origX = t.x;
+        state.origY = t.y;
+        render();
+        return;
+      }
+    }
+
+    state.dragMode = 'photo';
+    state.dragStartX = pt.x;
+    state.dragStartY = pt.y;
+    state.origX = state.photoX;
+    state.origY = state.photoY;
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!state.dragMode) return;
+    const pt = clientToCanvasCoords(e);
+    const dx = pt.x - state.dragStartX;
+    const dy = pt.y - state.dragStartY;
+
+    if (state.dragMode === 'text') {
+      const t = state.texts.find(x => x.id === state.selectedTextId);
+      if (t) {
+        t.x = state.origX + dx;
+        t.y = state.origY + dy;
+        render();
+      }
+    } else if (state.dragMode === 'photo' && state.img) {
+      state.photoX = state.origX + dx;
+      state.photoY = state.origY + dy;
+      render();
+    }
+  });
+
+  window.addEventListener('pointerup', () => { state.dragMode = null; });
+
+  function renderTextLayersList() {
+    els.textLayersList.innerHTML = '';
     state.texts.forEach((t, idx) => {
-      const item = document.createElement('div');
-      item.className = 'layer-item' + (t.id === state.selectedTextId ? ' active' : '');
-      item.innerHTML = `<span>${t.text || '(Empty text)'}</span><small>Drag on canvas</small>`;
-      item.addEventListener('click', () => {
-        state.selectedTextId = t.id;
-        syncTextEditor();
-        renderTextLayerList();
-        renderPreview();
-      });
-      listEl.appendChild(item);
+      const div = document.createElement('div');
+      div.className = 'layer-item' + (t.id === state.selectedTextId ? ' active' : '');
+      div.innerHTML = `<span>${idx + 1}. ${t.text || '(Empty)'}</span><span>Drag on canvas</span>`;
+      div.addEventListener('click', () => selectText(t.id));
+      els.textLayersList.appendChild(div);
     });
-
-    const active = state.texts.find(t => t.id === state.selectedTextId);
-    editorEl.classList.toggle('hidden', !active);
+    els.textEditorBox.classList.toggle('hidden', !state.selectedTextId);
   }
 
-  function syncTextEditor() {
-    const active = state.texts.find(t => t.id === state.selectedTextId);
-    if (!active) return;
-    document.getElementById('textContent').value = active.text;
-    document.getElementById('textFont').value = active.font;
-    document.getElementById('textSize').value = active.sizePt;
-    document.getElementById('textColor').value = active.color;
-    document.getElementById('strokeColor').value = active.strokeColor;
-    document.getElementById('strokeWidth').value = active.strokeWidth;
-    document.getElementById('textBold').checked = active.bold;
-    document.getElementById('textShadow').checked = active.shadow;
+  function selectText(id) {
+    state.selectedTextId = id;
+    const t = state.texts.find(x => x.id === id);
+    if (t) {
+      els.textContent.value = t.text;
+      els.textFont.value = t.font;
+      els.textSize.value = t.sizePt;
+      els.textColor.value = t.color;
+      els.strokeColor.value = t.strokeColor;
+      els.strokeWidth.value = t.strokeWidth;
+      els.textBold.checked = t.bold;
+      els.textShadow.checked = t.shadow;
+    }
+    renderTextLayersList();
+    render();
   }
 
-  document.getElementById('addTextBtn').addEventListener('click', () => {
+  els.addTextBtn.addEventListener('click', () => {
     const id = 'txt_' + Date.now();
     state.texts.push({
       id,
       text: 'Your Custom Text',
+      x: canvas.width / 2,
+      y: canvas.height * 0.82,
       font: 'Georgia, serif',
       sizePt: 26,
       color: '#ffffff',
       strokeColor: '#1f2937',
       strokeWidth: 3,
       bold: true,
-      shadow: true,
-      xNorm: 0.5,
-      yNorm: 0.82
+      shadow: true
     });
-    state.selectedTextId = id;
-    renderTextLayerList();
-    syncTextEditor();
-    renderPreview();
+    selectText(id);
   });
 
-  ['textContent', 'textFont', 'textSize', 'textColor', 'strokeColor', 'strokeWidth', 'textBold', 'textShadow'].forEach(elId => {
-    document.getElementById(elId).addEventListener('input', () => {
-      const active = state.texts.find(t => t.id === state.selectedTextId);
-      if (!active) return;
-      active.text = document.getElementById('textContent').value;
-      active.font = document.getElementById('textFont').value;
-      active.sizePt = Number(document.getElementById('textSize').value) || 24;
-      active.color = document.getElementById('textColor').value;
-      active.strokeColor = document.getElementById('strokeColor').value;
-      active.strokeWidth = Number(document.getElementById('strokeWidth').value) || 0;
-      active.bold = document.getElementById('textBold').checked;
-      active.shadow = document.getElementById('textShadow').checked;
-      renderTextLayerList();
-      renderPreview();
+  ['textContent', 'textFont', 'textSize', 'textColor', 'strokeColor', 'strokeWidth', 'textBold', 'textShadow'].forEach(key => {
+    els[key].addEventListener('input', () => {
+      const t = state.texts.find(x => x.id === state.selectedTextId);
+      if (!t) return;
+      t.text = els.textContent.value;
+      t.font = els.textFont.value;
+      t.sizePt = Number(els.textSize.value) || 24;
+      t.color = els.textColor.value;
+      t.strokeColor = els.strokeColor.value;
+      t.strokeWidth = Number(els.strokeWidth.value) || 0;
+      t.bold = els.textBold.checked;
+      t.shadow = els.textShadow.checked;
+      renderTextLayersList();
+      render();
     });
   });
 
-  document.getElementById('deleteTextBtn').addEventListener('click', () => {
-    state.texts = state.texts.filter(t => t.id !== state.selectedTextId);
+  els.deleteTextBtn.addEventListener('click', () => {
+    state.texts = state.texts.filter(x => x.id !== state.selectedTextId);
     state.selectedTextId = state.texts.length ? state.texts[state.texts.length - 1].id : null;
-    renderTextLayerList();
-    syncTextEditor();
-    renderPreview();
+    if (state.selectedTextId) selectText(state.selectedTextId);
+    else { renderTextLayersList(); render(); }
   });
 
-  // Canvas Pointer Hit-Testing (Supports Mirror Mode seamlessly!)
-  function getCanvasCoords(e) {
-    const rect = canvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    let xNorm = (clientX - rect.left) / rect.width;
-    const yNorm = (clientY - rect.top) / rect.height;
-    if (state.mirror) xNorm = 1 - xNorm;
-    return { xNorm, yNorm, rawX: (clientX - rect.left) / rect.width, rawY: yNorm };
-  }
-
-  function hitTestText(xNorm, yNorm) {
-    const { fullH } = getFullMm();
-    const pxPerMm = canvas.height / fullH;
-    for (let i = state.texts.length - 1; i >= 0; i--) {
-      const layer = state.texts[i];
-      const fontPx = Math.max(8, layer.sizePt * 0.3528 * pxPerMm * 1.4);
-      ctx.font = `${layer.bold ? 'bold ' : ''}${fontPx}px ${layer.font}`;
-      const halfW = (ctx.measureText(layer.text || ' ').width / 2 + fontPx * 0.4) / canvas.width;
-      const halfH = (fontPx * 0.75) / canvas.height;
-      if (Math.abs(xNorm - layer.xNorm) <= halfW && Math.abs(yNorm - layer.yNorm) <= halfH) {
-        return layer;
-      }
-    }
-    return null;
-  }
-
-  function onPointerDown(e) {
-    const pos = getCanvasCoords(e);
-    const hit = hitTestText(pos.xNorm, pos.yNorm);
-    if (hit) {
-      state.selectedTextId = hit.id;
-      state.dragging = {
-        type: 'text',
-        layer: hit,
-        startX: pos.xNorm,
-        startY: pos.yNorm,
-        origX: hit.xNorm,
-        origY: hit.yNorm
-      };
-      renderTextLayerList();
-      syncTextEditor();
-      renderPreview();
-    } else {
-      state.dragging = {
-        type: 'photo',
-        startX: pos.xNorm,
-        startY: pos.yNorm,
-        origX: state.photoPanX,
-        origY: state.photoPanY
-      };
-    }
-  }
-
-  function onPointerMove(e) {
-    if (!state.dragging) return;
-    e.preventDefault();
-    const pos = getCanvasCoords(e);
-    const dx = pos.xNorm - state.dragging.startX;
-    const dy = pos.yNorm - state.dragging.startY;
-
-    if (state.dragging.type === 'text') {
-      state.dragging.layer.xNorm = Math.max(0.02, Math.min(0.98, state.dragging.origX + dx));
-      state.dragging.layer.yNorm = Math.max(0.02, Math.min(0.98, state.dragging.origY + dy));
-    } else if (state.dragging.type === 'photo') {
-      state.photoPanX = state.dragging.origX + dx;
-      state.photoPanY = state.dragging.origY + dy;
-    }
-    renderPreview();
-  }
-
-  function onPointerUp() {
-    state.dragging = null;
-  }
-
-  canvas.addEventListener('mousedown', onPointerDown);
-  window.addEventListener('mousemove', onPointerMove);
-  window.addEventListener('mouseup', onPointerUp);
-  canvas.addEventListener('touchstart', onPointerDown, { passive: false });
-  window.addEventListener('touchmove', onPointerMove, { passive: false });
-  window.addEventListener('touchend', onPointerUp);
-
-  // Photo loading + drag-and-drop
-  function loadFile(file) {
+  function loadImageFile(file) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => {
       const img = new Image();
       img.onload = () => {
         state.img = img;
-        state.photoPanX = 0;
-        state.photoPanY = 0;
-        state.photoZoom = 100;
-        zoomSlider.value = 100;
-        zoomVal.textContent = '100%';
-        renderPreview();
+        fitPhoto('cover');
+        render();
       };
       img.src = ev.target.result;
     };
     reader.readAsDataURL(file);
   }
 
-  document.getElementById('photoInput').addEventListener('change', e => loadFile(e.target.files[0]));
-  canvas.addEventListener('dragover', e => e.preventDefault());
-  canvas.addEventListener('drop', e => {
+  els.photoInput.addEventListener('change', e => loadImageFile(e.target.files[0]));
+  document.body.addEventListener('dragover', e => e.preventDefault());
+  document.body.addEventListener('drop', e => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
   });
 
-  // Dimension & framing listeners
-  presetSelect.addEventListener('change', e => applyPreset(e.target.value));
-
-  [widthInput, heightInput, bleedInput, safeInput].forEach(inp => {
-    inp.addEventListener('input', () => {
-      state.widthMm = Math.max(10, Number(widthInput.value) || 100);
-      state.heightMm = Math.max(10, Number(heightInput.value) || 100);
-      state.bleedMm = Math.max(0, Number(bleedInput.value) || 0);
-      state.safeMm = Math.max(0, Number(safeInput.value) || 0);
-      updateExportBadge();
-      renderPreview();
+  els.presetSelect.addEventListener('change', e => loadPreset(e.target.value));
+  ['widthMm', 'heightMm', 'bleedMm', 'safeMm'].forEach(k => {
+    els[k].addEventListener('input', () => {
+      state[k] = Math.max(0, Number(els[k].value) || 0);
+      updateCanvasSize();
+      render();
     });
   });
+  els.shapeSelect.addEventListener('change', e => { state.shape = e.target.value; render(); });
+  els.mirrorToggle.addEventListener('change', e => { state.mirror = e.target.checked; render(); });
+  els.guidesToggle.addEventListener('change', e => { state.showGuides = e.target.checked; render(); });
 
-  shapeSelect.addEventListener('change', e => { state.shape = e.target.value; renderPreview(); });
-  mirrorToggle.addEventListener('change', e => { state.mirror = e.target.checked; renderPreview(); });
-  guidesToggle.addEventListener('change', e => { state.showGuides = e.target.checked; renderPreview(); });
-
-  zoomSlider.addEventListener('input', e => {
+  els.zoomSlider.addEventListener('input', e => {
     state.photoZoom = Number(e.target.value);
-    zoomVal.textContent = `${state.photoZoom}%`;
-    renderPreview();
+    els.zoomVal.textContent = state.photoZoom + '%';
+    render();
+  });
+  els.fitCoverBtn.addEventListener('click', () => { fitPhoto('cover'); render(); });
+  els.fitSafeBtn.addEventListener('click', () => { fitPhoto('safe'); render(); });
+  els.centerPhotoBtn.addEventListener('click', () => { state.photoX = 0; state.photoY = 0; render(); });
+
+  document.querySelectorAll('[data-colpreset]').forEach(btn => {
+    btn.addEventListener('click', () => applyColourProfile(btn.dataset.colpreset));
   });
 
-  document.getElementById('fitCoverBtn').addEventListener('click', () => {
-    state.photoZoom = 100;
-    state.photoPanX = 0;
-    state.photoPanY = 0;
-    zoomSlider.value = 100;
-    zoomVal.textContent = '100%';
-    renderPreview();
-  });
-
-  document.getElementById('fitSafeBtn').addEventListener('click', () => {
-    const { fullW, fullH } = getFullMm();
-    const safeRatio = Math.max(0.4, (fullW - (state.bleedMm + state.safeMm) * 2) / fullW);
-    state.photoZoom = Math.round(safeRatio * 100);
-    state.photoPanX = 0;
-    state.photoPanY = 0;
-    zoomSlider.value = state.photoZoom;
-    zoomVal.textContent = `${state.photoZoom}%`;
-    renderPreview();
-  });
-
-  document.getElementById('centerPhotoBtn').addEventListener('click', () => {
-    state.photoPanX = 0;
-    state.photoPanY = 0;
-    renderPreview();
-  });
-
-  // Colour sliders & preset pills
-  document.querySelectorAll('.pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => applyColorPreset(btn.dataset.colpreset));
-  });
-
-  [
-    ['satSlider', 'satVal', 'sat'],
-    ['vibSlider', 'vibVal', 'vib'],
-    ['shadSlider', 'shadVal', 'shad'],
-    ['highSlider', 'highVal', 'high'],
-    ['conSlider', 'conVal', 'con'],
-    ['briSlider', 'briVal', 'bri'],
-    ['warmSlider', 'warmVal', 'warm'],
-    ['sharpSlider', 'sharpVal', 'sharp']
-  ].forEach(([sliderId, valId, key]) => {
-    document.getElementById(sliderId).addEventListener('input', e => {
-      const v = Number(e.target.value);
-      state.colors[key] = v;
-      document.getElementById(valId).textContent = (v > 0 ? '+' : '') + v;
-      renderPreview();
+  ['sat', 'vib', 'shad', 'high', 'con', 'bri', 'warm', 'sharp'].forEach(k => {
+    els[k].addEventListener('input', e => {
+      state.colours[k] = Number(e.target.value);
+      syncColourSliders();
+      render();
     });
   });
 
-  // Compare button
-  const compareBtn = document.getElementById('compareBtn');
-  compareBtn.addEventListener('mousedown', () => { state.compareOriginal = true; renderPreview(); });
-  compareBtn.addEventListener('mouseup', () => { state.compareOriginal = false; renderPreview(); });
-  compareBtn.addEventListener('mouseleave', () => { state.compareOriginal = false; renderPreview(); });
+  const stopCompare = () => { state.compareOriginal = false; render(); };
+  els.compareBtn.addEventListener('pointerdown', () => { state.compareOriginal = true; render(); });
+  els.compareBtn.addEventListener('pointerup', stopCompare);
+  els.compareBtn.addEventListener('pointerleave', stopCompare);
 
-  // TRUE 300 DPI PNG HEADER INJECTION (pHYs chunk: 11811 pixels/meter)
-  function crc32(buf) {
-    let c = -1;
-    for (let i = 0; i < buf.length; i++) {
-      c ^= buf[i];
-      for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  function inject300DpiPng(uint8) {
+    const ppm = 11811; // 300 DPI in pixels per metre
+    const data = new Uint8Array(9);
+    const dv = new DataView(data.buffer);
+    dv.setUint32(0, ppm);
+    dv.setUint32(4, ppm);
+    data[8] = 1;
+
+    const typeBytes = [112, 72, 89, 115]; // "pHYs"
+    const crcBuf = new Uint8Array(13);
+    crcBuf.set(typeBytes, 0);
+    crcBuf.set(data, 4);
+
+    let crc = 0xffffffff;
+    for (let i = 0; i < crcBuf.length; i++) {
+      crc ^= crcBuf[i];
+      for (let k = 0; k < 8; k++) crc = (crc & 1) ? (0xedb88320 ^ (crc >>> 1)) : (crc >>> 1);
     }
-    return (c ^ -1) >>> 0;
+    crc = (crc ^ 0xffffffff) >>> 0;
+
+    const chunk = new Uint8Array(21);
+    const cdv = new DataView(chunk.buffer);
+    cdv.setUint32(0, 9);
+    chunk.set(typeBytes, 4);
+    chunk.set(data, 8);
+    cdv.setUint32(17, crc);
+
+    const out = new Uint8Array(uint8.length + 21);
+    out.set(uint8.subarray(0, 33), 0);
+    out.set(chunk, 33);
+    out.set(uint8.subarray(33), 54);
+    return out;
   }
 
-  function inject300DpiPng(dataUrl) {
-    const bin = atob(dataUrl.split(',')[1]);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-
-    // 300 DPI = 11811 px per meter
-    const ppm = 11811;
-    const phys = new Uint8Array(21);
-    const dv = new DataView(phys.buffer);
-    dv.setUint32(0, 9); // length
-    phys.set([112, 72, 89, 115], 4); // "pHYs"
-    dv.setUint32(8, ppm);
-    dv.setUint32(12, ppm);
-    phys[16] = 1; // meter unit
-    const crc = crc32(phys.subarray(4, 17));
-    dv.setUint32(17, crc);
-
-    // Insert right after IHDR chunk (offset 33)
-    const out = new Uint8Array(bytes.length + phys.length);
-    out.set(bytes.subarray(0, 33), 0);
-    out.set(phys, 33);
-    out.set(bytes.subarray(33), 33 + phys.length);
-    return new Blob([out], { type: 'image/png' });
-  }
-
-  function buildHighResDataUrl() {
-    const { fullW, fullH } = getFullMm();
-    const outCanvas = document.createElement('canvas');
-    outCanvas.width = mmToPx300(fullW);
-    outCanvas.height = mmToPx300(fullH);
-    renderScene(outCanvas, false);
-    return outCanvas.toDataURL('image/png');
-  }
-
-  document.getElementById('downloadPngBtn').addEventListener('click', () => {
-    const { fullW, fullH } = getFullMm();
-    const dataUrl = buildHighResDataUrl();
-    const blob = inject300DpiPng(dataUrl);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sublimation-${state.presetId}-${fullW}x${fullH}mm-300dpi.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 3000);
+  els.downloadPngBtn.addEventListener('click', () => {
+    render(true);
+    canvas.toBlob(async blob => {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      const dpiBytes = inject300DpiPng(buf);
+      const outBlob = new Blob([dpiBytes], { type: 'image/png' });
+      const a = document.createElement('a');
+      const fullW = state.widthMm + state.bleedMm * 2;
+      const fullH = state.heightMm + state.bleedMm * 2;
+      a.href = URL.createObjectURL(outBlob);
+      a.download = `sublimation-${state.presetId}-${fullW}x${fullH}mm-300dpi.png`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      render(false);
+    }, 'image/png');
   });
 
-  document.getElementById('printExactBtn').addEventListener('click', () => {
-    const { fullW, fullH } = getFullMm();
-    const copies = Number(document.getElementById('printCopies').value) || 1;
-    const cropMarks = document.getElementById('cropMarksToggle').checked;
-    const dataUrl = buildHighResDataUrl();
+  els.printExactBtn.addEventListener('click', () => {
+    render(true);
+    const dataUrl = canvas.toDataURL('image/png');
+    render(false);
 
-    const printArea = document.getElementById('printArea');
-    printArea.innerHTML = '';
+    const fullW = state.widthMm + state.bleedMm * 2;
+    const fullH = state.heightMm + state.bleedMm * 2;
+    const copies = Number(els.printCopies.value) || 1;
+    const marks = els.cropMarksToggle.checked;
 
+    els.printArea.innerHTML = '';
     for (let i = 0; i < copies; i++) {
-      const imgEl = document.createElement('img');
-      imgEl.src = dataUrl;
-      imgEl.className = 'print-item' + (cropMarks ? ' crop-marks' : '');
-      imgEl.style.width = `${fullW}mm`;
-      imgEl.style.height = `${fullH}mm`;
-      printArea.appendChild(imgEl);
+      const wrap = document.createElement('div');
+      wrap.className = 'print-item' + (marks ? ' with-marks' : '');
+      const img = document.createElement('img');
+      img.src = dataUrl;
+      img.style.width = fullW + 'mm';
+      img.style.height = fullH + 'mm';
+      img.style.display = 'block';
+      wrap.appendChild(img);
+      els.printArea.appendChild(wrap);
     }
-
-    setTimeout(() => window.print(), 200);
+    setTimeout(() => window.print(), 120);
   });
 
-  // Initialise from URL ?blank=...
-  populateSelect();
+  populatePresets();
   const params = new URLSearchParams(window.location.search);
-  applyPreset(params.get('blank') || 'glass-150x100');
+  loadPreset(params.get('blank') || 'glass-150x100');
 })();

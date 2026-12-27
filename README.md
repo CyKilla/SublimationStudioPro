@@ -1,20 +1,19 @@
-# Sublimation Studio Pro (Multi-Page GitHub Edition)
+# Sublimation Studio Pro (GitHub Multi-Page Edition)
 
-A modular, client-side sublimation preparation web app with exact-millimetre sizing, 300 DPI PNG (`pHYs` metadata) export, substrate colour profiles, and free mouse-draggable text layers.
+100% client-side Sublimation Design, Colour-Boosting & Exact-mm Print Studio.
 
-## File Structure
-Keep all 7 web files in the same repository root folder:
-- `index.html` — Category Home Screen dashboard
-- `studio.html` — 2-Page Editor (`Setup, Crop & Text` + `Colour, Press & Export`)
-- `cheatsheet.html` — Filterable & printable pressing temperature/time guide
-- `styles.css` — Shared UI and `@media print` exact-mm stylesheet
-- `presets.js` — Product blank database (edit this file to add your own supplier blanks)
-- `home.js` — Home screen logic
-- `studio.js` — Canvas engine, free-move text layers, colour booster & 300 DPI exporter
+## Files Included
+- `index.html` — Product Category Home Dashboard
+- `studio.html` — 2-Page Editor Workspace (Setup/Crop/Draggable Text + Colour Booster/Pressing/300 DPI Export)
+- `cheatsheet.html` — Searchable & Printable Workshop Pressing Guide
+- `styles.css` — Shared responsive & exact-mm `@media print` stylesheet
+- `presets.js` — Editable database of UK sublimation blank sizes, bleeds, mirror rules & press recipes
+- `home.js` — Home dashboard logic
+- `studio.js` — Canvas engine, colour grading, free mouse-draggable text & 300 DPI `pHYs` PNG exporter
 
-## How to Publish Free on GitHub Pages
-1. Sign in to GitHub and click **New repository** (e.g. `sublimation-studio`).
-2. Click **Add file → Upload files** and drag in `index.html`, `studio.html`, `cheatsheet.html`, `styles.css`, `presets.js`, `home.js`, and `studio.js`, then click **Commit changes**.
-3. Open **Settings → Pages** in your repository.
+## How to Host on GitHub Pages in 2 Minutes
+1. Create a new repository on GitHub (e.g. `sublimation-studio`).
+2. Click **Add file → Upload files** and drag all 7 web files (`index.html`, `studio.html`, `cheatsheet.html`, `styles.css`, `presets.js`, `home.js`, `studio.js`) plus `README.md` into the root folder, then click **Commit changes**.
+3. Go to **Settings → Pages** in your repository.
 4. Under **Build and deployment**, set **Source** to `Deploy from a branch`, pick `main` and `/ (root)`, and click **Save**.
-5. Within 1 minute your live Studio URL (`https://<your-username>.github.io/sublimation-studio/`) will be active on any computer, tablet, or workshop PC—and you can also open `index.html` offline directly from a folder on your PC.
+5. In ~60 seconds your live multi-page studio will be online at `https://<your-username>.github.io/sublimation-studio/` (and you can also double-click `index.html` offline anytime).
