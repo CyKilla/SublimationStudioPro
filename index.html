@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sublimation Studio Pro — Home</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-badge">300 DPI</span>
+      <div>
+        <h1>Sublimation Studio Pro</h1>
+        <p>Exact-mm sizing, colour booster, draggable text &amp; press guide</p>
+      </div>
+    </div>
+    <nav class="topnav">
+      <a href="index.html" class="nav-link active">Home</a>
+      <a href="studio.html?blank=glass-150x100" class="nav-link">Open Studio</a>
+      <a href="cheatsheet.html" class="nav-link">Pressing Cheat-Sheet</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <h2>Choose What You Are Pressing Today</h2>
+      <p>Pick a main product category below, then click your blank size to open the 2-page Studio.</p>
+      <div id="categoryGrid" class="category-grid"></div>
+    </section>
+
+    <section id="blanksSection" class="blanks-section">
+      <div class="section-header">
+        <h3 id="selectedCategoryTitle">All Popular Blanks</h3>
+        <a href="studio.html?blank=custom" class="btn btn-secondary">+ Custom mm Size</a>
+      </div>
+      <div id="presetCards" class="preset-grid"></div>
+    </section>
+  </main>
+
+  <footer class="footer no-print">
+    <p>100% browser-based — your photos stay privately on your own computer at full resolution.</p>
+  </footer>
+
+  <script src="presets.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

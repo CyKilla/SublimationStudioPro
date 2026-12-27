@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sublimation Studio Pro — Pressing Cheat-Sheet</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <span class="brand-badge">GUIDE</span>
+      <div>
+        <h1>Workshop Pressing Cheat-Sheet</h1>
+        <p>UK Sublimation Blank Sizes, Bleeds, Mirror Rules, Temps &amp; Times</p>
+      </div>
+    </div>
+    <nav class="topnav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="studio.html?blank=glass-150x100" class="nav-link">Open Studio</a>
+      <a href="cheatsheet.html" class="nav-link active">Pressing Cheat-Sheet</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="section-header no-print">
+      <input type="search" id="searchBlanks" class="input search-box" placeholder="Filter blanks (e.g. glass, mug, slate, shirt)...">
+      <button type="button" onclick="window.print()" class="btn btn-primary">Print Workshop Table</button>
+    </div>
+
+    <div class="table-card">
+      <table class="guide-table">
+        <thead>
+          <tr>
+            <th>Blank</th>
+            <th>Blank Size (mm)</th>
+            <th>Full Print w/ Bleed</th>
+            <th>Mirror?</th>
+            <th>Temp (°C)</th>
+            <th>Time</th>
+            <th>Pressure &amp; Key Tip</th>
+            <th class="no-print">Action</th>
+          </tr>
+        </thead>
+        <tbody id="cheatTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="presets.js"></script>
+  <script>
+    const tbody = document.getElementById('cheatTableBody');
+    const searchInput = document.getElementById('searchBlanks');
+
+    function renderTable(filter = '') {
+      const q = filter.trim().toLowerCase();
+      tbody.innerHTML = '';
+      window.SUBLIMATION_PRESETS.filter(p => p.id !== 'custom').forEach(p => {
+        if (q && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.tip.toLowerCase().includes(q))) {
+          return;
+        }
+        const fullW = p.widthMm + p.bleedMm * 2;
+        const fullH = p.heightMm + p.bleedMm * 2;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${p.name}</strong></td>
+          <td>${p.widthMm} &times; ${p.heightMm} mm</td>
+          <td>${fullW} &times; ${fullH} mm</td>
+          <td><span class="tag ${p.mirror ? 'tag-yes' : 'tag-no'}">${p.mirror ? 'YES — Mirror' : 'NO (Check coating)'}</span></td>
+          <td>${p.tempC} °C</td>
+          <td>${p.timeSec}s</td>
+          <td><strong>${p.pressure}:</strong> ${p.tip}</td>
+          <td class="no-print"><a class="btn btn-secondary btn-sm" href="studio.html?blank=${p.id}">Open</a></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    searchInput.addEventListener('input', e => renderTable(e.target.value));
+    renderTable();
+  </script>
+</body>
+</html>

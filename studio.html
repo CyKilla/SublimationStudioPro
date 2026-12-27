@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sublimation Studio Pro — Editor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">
+      <a href="index.html" class="btn btn-ghost">&larr; Home</a>
+      <div>
+        <h1 id="activeBlankTitle">Sublimation Studio</h1>
+        <p id="activeBlankSubtitle">300 DPI Exact-mm Workspace</p>
+      </div>
+    </div>
+
+    <div class="step-tabs">
+      <button type="button" id="tabPage1" class="step-tab active" data-step="1">
+        <span class="step-num">1</span> Setup, Crop &amp; Text
+      </button>
+      <button type="button" id="tabPage2" class="step-tab" data-step="2">
+        <span class="step-num">2</span> Colour, Press &amp; Export
+      </button>
+    </div>
+
+    <nav class="topnav">
+      <a href="cheatsheet.html" class="nav-link" target="_blank">Cheat-Sheet</a>
+    </nav>
+  </header>
+
+  <main class="studio-layout no-print">
+    <!-- LEFT SIDEBAR: PAGE 1 & PAGE 2 PANELS -->
+    <aside class="controls-panel">
+
+      <!-- PAGE 1: SETUP, FRAMING & DRAGGABLE TEXT -->
+      <div id="panelPage1" class="step-panel active">
+        <div class="panel-card">
+          <h3>1. Load Photo &amp; Blank Size</h3>
+          <label class="upload-btn">
+            Load / Replace Photo
+            <input type="file" id="photoInput" accept="image/*" hidden>
+          </label>
+
+          <label class="field-label" for="presetSelect">Product Blank Preset</label>
+          <select id="presetSelect" class="input"></select>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="widthMm">Blank Width (mm)</label>
+              <input type="number" id="widthMm" class="input" min="20" max="600" step="1">
+            </div>
+            <div>
+              <label class="field-label" for="heightMm">Blank Height (mm)</label>
+              <input type="number" id="heightMm" class="input" min="20" max="600" step="1">
+            </div>
+            <div>
+              <label class="field-label" for="bleedMm">Bleed Each Side (mm)</label>
+              <input type="number" id="bleedMm" class="input" min="0" max="25" step="0.5">
+            </div>
+            <div>
+              <label class="field-label" for="safeMm">Safe Zone Inside (mm)</label>
+              <input type="number" id="safeMm" class="input" min="0" max="40" step="1">
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="shapeSelect">Blank Shape</label>
+              <select id="shapeSelect" class="input">
+                <option value="rect">Rectangle / Square</option>
+                <option value="circle">Round / Circle</option>
+              </select>
+            </div>
+            <div class="checkbox-wrap">
+              <label class="check-row">
+                <input type="checkbox" id="mirrorToggle">
+                <span>Mirror for Print</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="guidesToggle" checked>
+                <span>Show Cut/Safe Guides</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>2. Position &amp; Zoom Photo</h3>
+          <p class="hint">Drag the background photo on the canvas to position, or use sliders below.</p>
+          <div class="slider-row">
+            <label for="zoomSlider">Photo Zoom <span id="zoomVal">100%</span></label>
+            <input type="range" id="zoomSlider" min="20" max="300" value="100">
+          </div>
+          <div class="btn-row">
+            <button type="button" id="fitCoverBtn" class="btn btn-secondary btn-sm">Fill Full Bleed</button>
+            <button type="button" id="fitSafeBtn" class="btn btn-secondary btn-sm">Fit Inside Safe Zone</button>
+            <button type="button" id="centerPhotoBtn" class="btn btn-ghost btn-sm">Centre</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-title-row">
+            <h3>3. Free-Move Text Layers</h3>
+            <button type="button" id="addTextBtn" class="btn btn-primary btn-sm">+ Add Text</button>
+          </div>
+          <p class="hint">Click and drag any text directly on the canvas with your mouse.</p>
+
+          <div id="textLayersList" class="layer-list"></div>
+
+          <div id="textEditorBox" class="text-editor-box hidden">
+            <label class="field-label" for="textContent">Selected Text</label>
+            <input type="text" id="textContent" class="input" placeholder="Enter names, date, message...">
+
+            <div class="grid-2">
+              <div>
+                <label class="field-label" for="textFont">Font Style</label>
+                <select id="textFont" class="input">
+                  <option value="Georgia, serif">Classic Serif (Georgia)</option>
+                  <option value="'Trebuchet MS', sans-serif">Clean Sans (Trebuchet)</option>
+                  <option value="'Times New Roman', serif">Traditional (Times)</option>
+                  <option value="'Brush Script MT', cursive">Script / Handwritten</option>
+                  <option value="Impact, sans-serif">Bold Display (Impact)</option>
+                  <option value="Verdana, sans-serif">Modern Wide (Verdana)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="textSize">Size (pt)</label>
+                <input type="number" id="textSize" class="input" min="8" max="200" value="28">
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div>
+                <label class="field-label" for="textColor">Fill</label>
+                <input type="color" id="textColor" class="color-input" value="#ffffff">
+              </div>
+              <div>
+                <label class="field-label" for="strokeColor">Outline</label>
+                <input type="color" id="strokeColor" class="color-input" value="#1f2937">
+              </div>
+              <div>
+                <label class="field-label" for="strokeWidth">Outline Width</label>
+                <input type="number" id="strokeWidth" class="input" min="0" max="20" value="3">
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <label class="check-row">
+                <input type="checkbox" id="textBold" checked>
+                <span>Bold</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="textShadow" checked>
+                <span>Soft Shadow</span>
+              </label>
+              <button type="button" id="deleteTextBtn" class="btn btn-danger btn-sm">Delete Text</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="goToPage2Btn" class="btn btn-primary btn-block">
+          Next: Colour Booster &amp; Export (Page 2) &rarr;
+        </button>
+      </div>
+
+      <!-- PAGE 2: COLOUR BOOSTER, PRESSING & EXPORT -->
+      <div id="panelPage2" class="step-panel">
+        <div class="panel-card">
+          <h3>1. Substrate Colour Profiles</h3>
+          <div class="preset-pills">
+            <button type="button" class="pill-btn" data-colpreset="glass">Glass Block Boost</button>
+            <button type="button" class="pill-btn" data-colpreset="mug">Ceramic Mug / Metal</button>
+            <button type="button" class="pill-btn" data-colpreset="slate">Photo Slate / Wood</button>
+            <button type="button" class="pill-btn" data-colpreset="fabric">Polyester T-Shirt</button>
+            <button type="button" class="pill-btn" data-colpreset="neutral">Reset Neutral</button>
+          </div>
+
+          <div class="sliders-stack">
+            <div class="slider-row">
+              <label>Saturation <span id="satVal">0</span></label>
+              <input type="range" id="satSlider" min="-50" max="70" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Vibrance <span id="vibVal">0</span></label>
+              <input type="range" id="vibSlider" min="-50" max="70" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Shadow Lift (Dark Fur Detail) <span id="shadVal">0</span></label>
+              <input type="range" id="shadSlider" min="-30" max="60" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Highlight Protect (White Fur) <span id="highVal">0</span></label>
+              <input type="range" id="highSlider" min="-50" max="30" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Contrast <span id="conVal">0</span></label>
+              <input type="range" id="conSlider" min="-40" max="50" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Brightness <span id="briVal">0</span></label>
+              <input type="range" id="briSlider" min="-40" max="40" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Warmth (Golden Tone) <span id="warmVal">0</span></label>
+              <input type="range" id="warmSlider" min="-40" max="40" value="0">
+            </div>
+            <div class="slider-row">
+              <label>Crispness / Sharpness <span id="sharpVal">0</span></label>
+              <input type="range" id="sharpSlider" min="0" max="60" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card press-card">
+          <h3>2. Heat Press Recipe</h3>
+          <div class="press-grid">
+            <div><strong>Temp:</strong> <span id="pressTemp">185 °C</span></div>
+            <div><strong>Time:</strong> <span id="pressTime">210 sec</span></div>
+            <div><strong>Pressure:</strong> <span id="pressPressure">Light–Medium</span></div>
+            <div><strong>Mirror:</strong> <span id="pressMirrorNote">NO (Back-coated)</span></div>
+          </div>
+          <p id="pressTip" class="press-tip"></p>
+        </div>
+
+        <div class="panel-card">
+          <h3>3. Export 300 DPI or Direct Print</h3>
+          <p id="exportDimensionsInfo" class="dim-badge"></p>
+
+          <div class="grid-2">
+            <div>
+              <label class="field-label" for="printCopies">Copies on Sheet</label>
+              <select id="printCopies" class="input">
+                <option value="1">1 Copy</option>
+                <option value="2">2 Copies (Multi-up)</option>
+                <option value="4">4 Copies (Coasters/Keyrings)</option>
+                <option value="6">6 Copies</option>
+              </select>
+            </div>
+            <div class="checkbox-wrap">
+              <label class="check-row">
+                <input type="checkbox" id="cropMarksToggle" checked>
+                <span>Print Trim Marks</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-actions">
+            <button type="button" id="downloadPngBtn" class="btn btn-primary btn-block">
+              Download True 300 DPI PNG
+            </button>
+            <button type="button" id="printExactBtn" class="btn btn-secondary btn-block">
+              Print Exact mm Scale (100% Size)
+            </button>
+            <button type="button" id="backToPage1Btn" class="btn btn-ghost btn-block">
+              &larr; Back to Setup, Crop &amp; Text (Page 1)
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT WORKSPACE: INTERACTIVE CANVAS -->
+    <section class="canvas-stage">
+      <div class="canvas-toolbar">
+        <div class="legend">
+          <span class="legend-item"><i class="dot dot-bleed"></i> Red = Bleed Overhang</span>
+          <span class="legend-item"><i class="dot dot-cut"></i> White Dashed = Blank Edge</span>
+          <span class="legend-item"><i class="dot dot-safe"></i> Green Dashed = Safe Zone</span>
+        </div>
+        <button type="button" id="compareBtn" class="btn btn-ghost btn-sm">Hold to Compare Original</button>
+      </div>
+
+      <div class="canvas-wrapper">
+        <canvas id="studioCanvas"></canvas>
+      </div>
+
+      <p class="stage-footer" id="cursorHint">
+        Tip: Drag anywhere to move your photo, or click directly on a text line to drag it freely.
+      </p>
+    </section>
+  </main>
+
+  <!-- EXACT MM PRINT SHEET -->
+  <section id="printArea" class="print-only"></section>
+
+  <script src="presets.js"></script>
+  <script src="studio.js"></script>
+</body>
+</html>
