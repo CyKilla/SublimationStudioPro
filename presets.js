@@ -1,41 +1,69 @@
-window.SUBLIMATION_CATEGORIES = [
-  { id: 'all', title: 'All Blanks', desc: 'Browse all 20+ studio presets' },
-  { id: 'glass', title: 'Glass Photo Blocks', desc: 'Crystal & bevelled blocks' },
-  { id: 'drinkware', title: 'Mugs & Drinkware', desc: '11oz, 15oz, Durham & tumblers' },
-  { id: 'coasters-slates', title: 'Coasters & Slates', desc: 'Rock slates, MDF & Unisub' },
-  { id: 'apparel', title: 'T-Shirts & Fabric', desc: 'Chests, hoodies, cushions & bags' },
-  { id: 'metal-gifts', title: 'Metal & Photo Gifts', desc: 'Chromaluxe, jigsaws & keyrings' }
-];
+(function () {
+  function P(id, category, name, widthMm, heightMm, bleedMm, safeMm, mirror, tempC, timeSec, pressure) {
+    return {
+      id, category, group: category, name, title: name,
+      widthMm, heightMm, width: widthMm, height: heightMm,
+      bleedMm, safeMm, bleed: bleedMm, safeInset: safeMm,
+      mirror, tempC, timeSec, pressure
+    };
+  }
 
-window.COLOUR_PROFILES = {
-  neutral: { sat: 0, vib: 0, shad: 0, high: 0, con: 0, bri: 0, warm: 0, sharp: 0 },
-  glass:   { sat: 26, vib: 24, shad: 24, high: -12, con: 12, bri: 4, warm: 8, sharp: 22 },
-  mug:     { sat: 14, vib: 16, shad: 10, high: -6, con: 8, bri: 2, warm: 4, sharp: 16 },
-  slate:   { sat: 20, vib: 18, shad: 22, high: -10, con: 14, bri: 5, warm: 6, sharp: 24 },
-  fabric:  { sat: 22, vib: 20, shad: 12, high: -5, con: 12, bri: 3, warm: 4, sharp: 14 }
-};
+  const list = [
+    // 1. Ceramic Mugs & Drinkware
+    P("mug-11oz", "Ceramic Mugs & Drinkware", "11 oz Durham Mug (Full Wrap)", 210, 90, 2, 6, true, 190, 180, "Medium-Firm"),
+    P("mug-15oz", "Ceramic Mugs & Drinkware", "15 oz El Grande Mug (Full Wrap)", 215, 105, 2, 7, true, 190, 190, "Medium-Firm"),
+    P("mug-10oz-poly", "Ceramic Mugs & Drinkware", "10 oz Polymer / Camping Mug", 200, 82, 2, 6, true, 185, 150, "Medium-Firm"),
+    P("mug-12oz-latte", "Ceramic Mugs & Drinkware", "12 oz Latte Mug (Straight Zone)", 195, 85, 2, 7, true, 190, 180, "Medium"),
+    P("mug-stein", "Ceramic Mugs & Drinkware", "Frosted Glass / Ceramic Beer Stein", 215, 115, 3, 8, true, 190, 195, "Medium"),
+    P("tumbler-20oz", "Ceramic Mugs & Drinkware", "20 oz Skinny Tumbler (Full Wrap)", 236, 208, 3, 8, true, 185, 120, "Medium-Firm"),
+    P("bottle-500", "Ceramic Mugs & Drinkware", "500 ml Drinks Bottle Sleeve", 220, 135, 3, 8, true, 185, 110, "Medium"),
 
-window.SUBLIMATION_PRESETS = [
-  { id: 'glass-150x100', category: 'glass', name: 'Glass Block — Small Landscape (150×100 mm)', widthMm: 150, heightMm: 100, bleedMm: 5, safeMm: 12, shape: 'rect', mirror: false, colourProfile: 'glass', tempC: 185, timeSec: 210, pressure: 'Light–Medium', tip: 'Do NOT mirror if back-coated clear crystal. Press paper-side up with 2mm silicone pad; turn off High-Speed printing.' },
-  { id: 'glass-180x130', category: 'glass', name: 'Glass Block — Medium Landscape (180×130 mm)', widthMm: 180, heightMm: 130, bleedMm: 5, safeMm: 14, shape: 'rect', mirror: false, colourProfile: 'glass', tempC: 185, timeSec: 225, pressure: 'Light–Medium', tip: 'Keep ears/faces inside the 14mm green safe zone so front bevels do not refract them. Cool on warm towel.' },
-  { id: 'glass-200x150', category: 'glass', name: 'Glass Block — Large Landscape (200×150 mm)', widthMm: 200, heightMm: 150, bleedMm: 5, safeMm: 15, shape: 'rect', mirror: false, colourProfile: 'glass', tempC: 185, timeSec: 240, pressure: 'Light–Medium', tip: 'Pre-dry transfer paper for 20s under hovered press to prevent moisture bands on thick glass.' },
-  { id: 'glass-100x100', category: 'glass', name: 'Glass Block — Square (100×100 mm)', widthMm: 100, heightMm: 100, bleedMm: 5, safeMm: 12, shape: 'rect', mirror: false, colourProfile: 'glass', tempC: 185, timeSec: 195, pressure: 'Light–Medium', tip: 'Scratch-test a tiny back corner: ink always faces the soft polymer coating.' },
-  { id: 'mug-11oz', category: 'drinkware', name: '11oz Standard Mug — Full Wrap (210×95 mm)', widthMm: 210, heightMm: 95, bleedMm: 2, safeMm: 6, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 180, pressure: 'Medium–Firm', tip: 'Mirror ON. Leave 15–20mm clear of handle. Dunk in warm (not icy) water or fan-cool to stop ghosting.' },
-  { id: 'mug-15oz', category: 'drinkware', name: '15oz Large Mug — Full Wrap (215×108 mm)', widthMm: 215, heightMm: 108, bleedMm: 2, safeMm: 7, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 195, pressure: 'Medium–Firm', tip: 'Mirror ON. Check blanket covers top-to-bottom evenly on taller 15oz walls.' },
-  { id: 'tumbler-20oz', category: 'drinkware', name: '20oz Skinny Straight Tumbler (238×208 mm)', widthMm: 238, heightMm: 208, bleedMm: 3, safeMm: 8, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 185, timeSec: 60, pressure: 'Medium (Rotate 180° + 60s)', tip: 'Tape seam tightly lengthways and shrink-wrap or rotate halfway in tumbler press.' },
-  { id: 'slate-200x150', category: 'coasters-slates', name: 'Photo Rock Slate — Medium Rect (195×145 mm)', widthMm: 195, heightMm: 145, bleedMm: 8, safeMm: 18, shape: 'rect', mirror: true, colourProfile: 'slate', tempC: 190, timeSec: 420, pressure: 'Medium (Silicone Pad)', tip: 'Mirror ON. Press face-down onto transfer with thick silicone pad on top so chiseled edges take full colour.' },
-  { id: 'slate-150x150', category: 'coasters-slates', name: 'Photo Rock Slate — Square (145×145 mm)', widthMm: 145, heightMm: 145, bleedMm: 8, safeMm: 16, shape: 'rect', mirror: true, colourProfile: 'slate', tempC: 190, timeSec: 400, pressure: 'Medium (Silicone Pad)', tip: 'Pre-press slate bare for 30s first to drive out cold stone moisture.' },
-  { id: 'coaster-sq', category: 'coasters-slates', name: 'Hardboard / Unisub Square Coaster (95×95 mm)', widthMm: 95, heightMm: 95, bleedMm: 4, safeMm: 6, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 60, pressure: 'Medium', tip: 'PEEL CLEAR PROTECTIVE FILM FIRST! Print 4 copies per A4 sheet.' },
-  { id: 'coaster-round', category: 'coasters-slates', name: 'Round Coaster (95 mm Diameter)', widthMm: 95, heightMm: 95, bleedMm: 4, safeMm: 7, shape: 'circle', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 60, pressure: 'Medium', tip: 'PEEL CLEAR PROTECTIVE FILM FIRST! Keep text inside green circle.' },
-  { id: 'tshirt-a4-land', category: 'apparel', name: 'Adult T-Shirt / Hoodie — Chest Landscape (285×200 mm)', widthMm: 285, heightMm: 200, bleedMm: 0, safeMm: 10, shape: 'rect', mirror: true, colourProfile: 'fabric', tempC: 195, timeSec: 50, pressure: 'Medium', tip: 'Lint-roll garment first! Pre-press 5s for moisture, place blowout sheet inside shirt, tear paper edges to stop press lines.' },
-  { id: 'tshirt-a4-port', category: 'apparel', name: 'Adult T-Shirt — Portrait Front/Back (200×285 mm)', widthMm: 200, heightMm: 285, bleedMm: 0, safeMm: 10, shape: 'rect', mirror: true, colourProfile: 'fabric', tempC: 195, timeSec: 50, pressure: 'Medium', tip: 'Best on 65–100% white/light polyester garments.' },
-  { id: 'tshirt-pocket', category: 'apparel', name: 'Left Chest Pocket Logo (95×95 mm)', widthMm: 95, heightMm: 95, bleedMm: 0, safeMm: 5, shape: 'rect', mirror: true, colourProfile: 'fabric', tempC: 195, timeSec: 50, pressure: 'Medium', tip: 'Use pressing pillow underneath if collar/zip seams raise the platen.' },
-  { id: 'cushion-400', category: 'apparel', name: 'Cushion Cover — Centre Panel (280×280 mm)', widthMm: 280, heightMm: 280, bleedMm: 0, safeMm: 12, shape: 'rect', mirror: true, colourProfile: 'fabric', tempC: 195, timeSec: 55, pressure: 'Medium', tip: 'Keep zip hanging OUTSIDE the heat press platen so nylon teeth do not melt.' },
-  { id: 'metal-a4', category: 'metal-gifts', name: 'Aluminium Chromaluxe Photo Panel — A4 (297×210 mm)', widthMm: 297, heightMm: 210, bleedMm: 4, safeMm: 10, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 65, pressure: 'Medium', tip: 'PEEL PROTECTIVE PLASTIC FILM FIRST! Peel transfer immediately while hot.' },
-  { id: 'metal-7x5', category: 'metal-gifts', name: 'Aluminium Photo Panel — 7×5 in (178×127 mm)', widthMm: 178, heightMm: 127, bleedMm: 4, safeMm: 8, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 60, pressure: 'Medium', tip: 'PEEL PROTECTIVE FILM FIRST! Place metal face-down onto transfer or paper on top per blank brand.' },
-  { id: 'mousemat', category: 'metal-gifts', name: 'Rectangular Fabric Mousemat (235×195 mm)', widthMm: 235, heightMm: 195, bleedMm: 4, safeMm: 10, shape: 'rect', mirror: true, colourProfile: 'fabric', tempC: 190, timeSec: 50, pressure: 'Medium', tip: 'Pre-press 5s to release rubber moisture before taping transfer.' },
-  { id: 'jigsaw-a4', category: 'metal-gifts', name: 'A4 Sublimation Jigsaw Puzzle (290×200 mm)', widthMm: 290, heightMm: 200, bleedMm: 4, safeMm: 10, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 55, pressure: 'Medium', tip: 'Keep puzzle on a flat rigid board until completely cool so pieces do not warp.' },
-  { id: 'keyring-rect', category: 'metal-gifts', name: 'MDF / Polymer Keyring — Rect (60×40 mm)', widthMm: 60, heightMm: 40, bleedMm: 3, safeMm: 5, shape: 'rect', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 55, pressure: 'Medium', tip: 'PEEL FILM ON BOTH SIDES! Gang 6 copies per sheet.' },
-  { id: 'keyring-round', category: 'metal-gifts', name: 'Round Keyring / Pet Tag (50 mm)', widthMm: 50, heightMm: 50, bleedMm: 3, safeMm: 5, shape: 'circle', mirror: true, colourProfile: 'mug', tempC: 190, timeSec: 55, pressure: 'Medium', tip: 'Mind the top keyring hole inside the green safe zone.' },
-  { id: 'custom', category: 'all', name: 'Custom Blank — Enter Any mm Size', widthMm: 150, heightMm: 100, bleedMm: 5, safeMm: 10, shape: 'rect', mirror: true, colourProfile: 'neutral', tempC: 190, timeSec: 60, pressure: 'Medium', tip: 'Measure your blank with a ruler, enter exact mm width/height, and check whether coating is front or back.' }
-];
+    // 2. Crystal Glass & Acrylic Blocks
+    P("glass-sm", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Small (150×100 mm)", 150, 100, 5, 12, false, 185, 210, "Light-Medium"),
+    P("glass-med", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Medium (180×130 mm)", 180, 130, 5, 14, false, 185, 220, "Light-Medium"),
+    P("glass-lrg", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Large (200×150 mm)", 200, 150, 5, 15, false, 185, 240, "Light-Medium"),
+    P("glass-sq", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Square (100×100 mm)", 100, 100, 5, 12, false, 185, 195, "Light-Medium"),
+    P("glass-pano", "Crystal Glass & Acrylic Blocks", "Crystal Glass Panoramic (200×80 mm)", 200, 80, 5, 12, false, 185, 210, "Light-Medium"),
+    P("acrylic-15x10", "Crystal Glass & Acrylic Blocks", "Clear Acrylic Block (150×100 mm)", 150, 100, 4, 10, false, 180, 120, "Light"),
+    P("acrylic-sq", "Crystal Glass & Acrylic Blocks", "Clear Acrylic Square (100×100 mm)", 100, 100, 4, 10, false, 180, 110, "Light"),
+
+    // 3. Rock Photo Slates
+    P("slate-15x15", "Rock Photo Slates", "Square Rock Slate (140×140 mm)", 140, 140, 8, 16, true, 190, 360, "Medium + Silicone"),
+    P("slate-20x15", "Rock Photo Slates", "Medium Rock Slate (190×140 mm)", 190, 140, 8, 18, true, 190, 390, "Medium + Silicone"),
+    P("slate-30x20", "Rock Photo Slates", "Large Rock Slate (290×190 mm)", 290, 190, 10, 20, true, 190, 420, "Medium + Silicone"),
+    P("slate-heart", "Rock Photo Slates", "Heart Rock Slate (150×150 mm)", 150, 150, 8, 20, true, 190, 360, "Medium + Silicone"),
+    P("slate-pano", "Rock Photo Slates", "Panoramic Plaque Slate (290×120 mm)", 290, 120, 8, 18, true, 190, 390, "Medium + Silicone"),
+
+    // 4. Coasters & Placemats
+    P("coaster-sq95", "Coasters & Placemats", "Unisub / MDF Square Coaster (95×95 mm)", 95, 95, 3, 6, true, 190, 60, "Medium"),
+    P("coaster-rd95", "Coasters & Placemats", "Unisub / MDF Round Coaster (95 mm)", 95, 95, 3, 8, true, 190, 60, "Medium"),
+    P("coaster-glass", "Coasters & Placemats", "Toughened Glass Coaster (100×100 mm)", 100, 100, 4, 8, false, 185, 180, "Light-Medium"),
+    P("placemat-std", "Coasters & Placemats", "Hardboard Placemat (230×190 mm)", 230, 190, 4, 10, true, 190, 65, "Medium"),
+    P("placemat-lrg", "Coasters & Placemats", "Large Dining Placemat (290×215 mm)", 290, 215, 4, 12, true, 190, 70, "Medium"),
+
+    // 5. Aluminium & Metal Panels
+    P("alu-a6", "Aluminium & Metal Panels", "Aluminium Panel A6 (148×105 mm)", 148, 105, 3, 7, true, 190, 55, "Light-Medium"),
+    P("alu-a5", "Aluminium & Metal Panels", "Aluminium Panel A5 (210×148 mm)", 210, 148, 3, 8, true, 190, 60, "Light-Medium"),
+    P("alu-a4", "Aluminium & Metal Panels", "Aluminium Panel A4 (297×210 mm)", 297, 210, 3, 10, true, 190, 65, "Light-Medium"),
+    P("alu-a3", "Aluminium & Metal Panels", "Aluminium Panel A3 (420×297 mm)", 420, 297, 4, 12, true, 190, 70, "Light-Medium"),
+    P("alu-bookmark", "Aluminium & Metal Panels", "Metal Bookmark (150×45 mm)", 150, 45, 3, 5, true, 190, 55, "Light-Medium"),
+
+    // 6. Apparel & Fabric Gifts
+    P("tee-a4", "Apparel & Fabric Gifts", "Adult T-Shirt Front (A4 Portrait)", 210, 290, 0, 5, true, 190, 50, "Medium"),
+    P("tee-a3", "Apparel & Fabric Gifts", "Oversized Tee / Hoodie Print (A3)", 297, 410, 0, 8, true, 190, 55, "Medium"),
+    P("cushion-40", "Apparel & Fabric Gifts", "Cushion Cover 40×40 cm (Print Area)", 285, 285, 0, 10, true, 190, 55, "Medium"),
+    P("tote-bag", "Apparel & Fabric Gifts", "Polyester Tote Bag Panel (260×280 mm)", 260, 280, 0, 10, true, 190, 50, "Medium"),
+    P("bar-runner", "Apparel & Fabric Gifts", "Rubber-Backed Bar Runner (440×250 mm)", 440, 250, 5, 12, true, 190, 60, "Medium"),
+
+    // 7. Jigsaws, Mousemats & Keyrings
+    P("mousemat", "Jigsaws, Mousemats & Keyrings", "Fabric Mousemat (235×196 mm)", 235, 196, 4, 8, true, 190, 55, "Medium"),
+    P("jigsaw-a4", "Jigsaws, Mousemats & Keyrings", "A4 Sublimation Jigsaw (290×200 mm)", 290, 200, 4, 8, true, 190, 55, "Medium"),
+    P("jigsaw-a5", "Jigsaws, Mousemats & Keyrings", "A5 Sublimation Jigsaw (200×145 mm)", 200, 145, 4, 7, true, 190, 55, "Medium"),
+    P("keyring-rect", "Jigsaws, Mousemats & Keyrings", "MDF Keyring Rectangular (60×40 mm)", 60, 40, 3, 5, true, 190, 60, "Medium"),
+    P("keyring-rd", "Jigsaws, Mousemats & Keyrings", "MDF Keyring Round (50×50 mm)", 50, 50, 3, 6, true, 190, 60, "Medium")
+  ];
+
+  window.SUBLI_PRESETS = list;
+  window.BLANK_PRESETS = list;
+  window.PRESETS = list;
+})();

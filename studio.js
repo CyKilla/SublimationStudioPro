@@ -1,388 +1,274 @@
 (function () {
-  const FALLBACK_PRESETS = [
-    { id: "mug-11oz", name: "11 oz Durham Mug Full Wrap (210×90 mm)", widthMm: 210, heightMm: 90, bleedMm: 2, safeMm: 6, mirror: true, tempC: 190, timeSec: 180, pressure: "Medium-Firm" },
-    { id: "mug-15oz", name: "15 oz El Grande Mug Wrap (215×105 mm)", widthMm: 215, heightMm: 105, bleedMm: 2, safeMm: 7, mirror: true, tempC: 190, timeSec: 190, pressure: "Medium-Firm" },
-    { id: "glass-med", name: "Crystal Glass Block Medium (180×130 mm)", widthMm: 180, heightMm: 130, bleedMm: 5, safeMm: 14, mirror: false, tempC: 185, timeSec: 220, pressure: "Light-Medium" },
-    { id: "glass-lrg", name: "Crystal Glass Block Large (200×150 mm)", widthMm: 200, heightMm: 150, bleedMm: 5, safeMm: 15, mirror: false, tempC: 185, timeSec: 240, pressure: "Light-Medium" },
-    { id: "tumbler-20oz", name: "20 oz Skinny Tumbler (236×208 mm)", widthMm: 236, heightMm: 208, bleedMm: 3, safeMm: 8, mirror: true, tempC: 185, timeSec: 120, pressure: "Medium-Firm" },
-    { id: "slate-20x15", name: "Rock Photo Slate (190×140 mm)", widthMm: 190, heightMm: 140, bleedMm: 8, safeMm: 18, mirror: true, tempC: 190, timeSec: 390, pressure: "Medium + Silicone" },
-    { id: "coaster-95", name: "Square Gloss Coaster (95×95 mm)", widthMm: 95, heightMm: 95, bleedMm: 3, safeMm: 6, mirror: true, tempC: 190, timeSec: 60, pressure: "Medium" },
-    { id: "alu-a4", name: "Aluminium Photo Panel A4 (297×210 mm)", widthMm: 297, heightMm: 210, bleedMm: 3, safeMm: 10, mirror: true, tempC: 190, timeSec: 65, pressure: "Light-Medium" }
+  const BGS = [
+    { id:"white", l:"White", c1:"#ffffff", c2:"#f1f5f9", s:"#fff" },
+    { id:"cream", l:"Cream", c1:"#fefce8", c2:"#fde68a", s:"#fef9c3" },
+    { id:"blush", l:"Blush", c1:"#fdf2f8", c2:"#fbcfe8", s:"linear-gradient(135deg,#fdf2f8,#fbcfe8)" },
+    { id:"sky", l:"Sky", c1:"#f0f9ff", c2:"#bae6fd", s:"linear-gradient(135deg,#f0f9ff,#bae6fd)" },
+    { id:"sage", l:"Sage", c1:"#f0fdf4", c2:"#bbf7d0", s:"linear-gradient(135deg,#f0fdf4,#bbf7d0)" },
+    { id:"sunset", l:"Ombré", c1:"#fff7ed", c2:"#fdba74", s:"linear-gradient(135deg,#ffedd5,#fb923c)" },
+    { id:"vignette", l:"Spotlight", c1:"#ffffff", c2:"#cbd5e1", s:"radial-gradient(#fff,#94a3b8)" },
+    { id:"slate", l:"Dark", c1:"#334155", c2:"#0f172a", s:"radial-gradient(#334155,#0f172a)" },
+    { id:"navy", l:"NavyGold", c1:"#172554", c2:"#facc15", s:"linear-gradient(135deg,#172554 70%,#eab308)" },
+    { id:"polka", l:"Dots", c1:"#fff1f2", c2:"#fda4af", s:"radial-gradient(#fda4af 25%,#fff1f2 28%)" },
+    { id:"stripes", l:"Stripes", c1:"#eff6ff", c2:"#bfdbfe", s:"repeating-linear-gradient(45deg,#eff6ff 0 5px,#bfdbfe 5px 10px)" },
+    { id:"gold", l:"Gold", c1:"#fef08a", c2:"#ca8a04", s:"linear-gradient(135deg,#fef9c3,#eab308)" }
   ];
 
-  const BG_TEMPLATES = [
-    { id: "white", label: "Pure White", c1: "#ffffff", c2: "#f1f5f9", css: "#ffffff" },
-    { id: "cream", label: "Warm Cream", c1: "#fefce8", c2: "#fde68a", css: "#fef9c3" },
-    { id: "blush", label: "Soft Blush", c1: "#fdf2f8", c2: "#fbcfe8", css: "linear-gradient(135deg,#fdf2f8,#fbcfe8)" },
-    { id: "sky", label: "Baby Sky", c1: "#f0f9ff", c2: "#bae6fd", css: "linear-gradient(135deg,#f0f9ff,#bae6fd)" },
-    { id: "sage", label: "Sage Leaf", c1: "#f0fdf4", c2: "#bbf7d0", css: "linear-gradient(135deg,#f0fdf4,#bbf7d0)" },
-    { id: "sunset", label: "Warm Ombré", c1: "#fff7ed", c2: "#fdba74", css: "linear-gradient(135deg,#ffedd5,#fb923c)" },
-    { id: "vignette", label: "Spotlight", c1: "#ffffff", c2: "#cbd5e1", css: "radial-gradient(circle,#fff 35%,#94a3b8 100%)" },
-    { id: "memorial", label: "Dark Slate", c1: "#334155", c2: "#0f172a", css: "radial-gradient(circle,#334155,#0f172a)" },
-    { id: "navyGold", label: "Navy & Gold", c1: "#172554", c2: "#facc15", css: "linear-gradient(135deg,#172554 70%,#eab308)" },
-    { id: "polka", label: "Polka Dots", c1: "#fff1f2", c2: "#fda4af", css: "radial-gradient(#fda4af 22%,#fff1f2 24%)" },
-    { id: "stripes", label: "Candy Stripe", c1: "#eff6ff", c2: "#bfdbfe", css: "repeating-linear-gradient(45deg,#eff6ff 0 6px,#bfdbfe 6px 12px)" },
-    { id: "goldFoil", label: "Brushed Gold", c1: "#fef08a", c2: "#ca8a04", css: "linear-gradient(135deg,#fef9c3,#eab308,#a16207)" }
-  ];
-
-  const rawPresets = window.SUBLI_PRESETS || window.BLANK_PRESETS || window.PRESETS || FALLBACK_PRESETS;
-  const presets = rawPresets.map((p, idx) => ({
-    id: p.id || "preset-" + idx,
-    name: p.name || p.title || "Blank " + (idx + 1),
-    widthMm: Number(p.widthMm ?? p.width ?? 210),
-    heightMm: Number(p.heightMm ?? p.height ?? 90),
-    bleedMm: Number(p.bleedMm ?? p.bleed ?? 3),
-    safeMm: Number(p.safeMm ?? p.safeInset ?? 8),
-    mirror: p.mirror !== undefined ? Boolean(p.mirror) : true,
-    tempC: p.tempC || 190,
-    timeSec: p.timeSec || 180,
-    pressure: p.pressure || "Medium"
-  }));
-
+  const presets = window.SUBLI_PRESETS || [];
   const $ = id => document.getElementById(id);
-  const canvas = $("previewCanvas");
-  const ctx = canvas.getContext("2d");
+  const cv = $("previewCanvas"), ctx = cv.getContext("2d");
+  const mm2px = mm => Math.round((mm / 25.4) * 300);
 
-  const state = {
-    bgId: "white", c1: "#ffffff", c2: "#f1f5f9", intensity: 50,
-    img: null, offsetX: 0, offsetY: 0, zoom: 1,
-    dragging: false, lastX: 0, lastY: 0, preset: presets[0]
+  const st = {
+    bg:"white", c1:"#ffffff", c2:"#fbcfe8", active:0,
+    slots: Array.from({ length: 8 }, () => ({ img:null, ox:0, oy:0, zoom:1 })),
+    drag:false, lx:0, ly:0, lastRects:[], preset: presets[0]
   };
 
-  const mmToPx300 = mm => Math.round((mm / 25.4) * 300);
-  const isMugBlank = p => /mug/i.test(p.id + " " + p.name);
-
-  function getSpec() {
-    const bw = Math.max(20, Number($("blankWidthMm").value) || 210);
-    const bh = Math.max(20, Number($("blankHeightMm").value) || 90);
-    const bleed = Math.max(0, Number($("bleedMm").value) || 0);
-    const safe = Math.max(0, Number($("safeMm").value) || 0);
-    const totalW = bw + bleed * 2;
-    const totalH = bh + bleed * 2;
-    return { bw, bh, bleed, safe, totalW, totalH, pxW: mmToPx300(totalW), pxH: mmToPx300(totalH) };
-  }
-
-  function applyPreset(p) {
-    state.preset = p;
-    $("presetSelect").value = p.id;
-    $("blankWidthMm").value = p.widthMm;
-    $("blankHeightMm").value = p.heightMm;
-    $("bleedMm").value = p.bleedMm;
-    $("safeMm").value = p.safeMm;
-    $("mirrorExportCheck").checked = p.mirror;
-    $("mugOverlayCheck").checked = isMugBlank(p);
-    $("mirrorNotice").innerHTML = p.mirror
-      ? "<strong>MIRROR ON:</strong> Standard transfer blank — exports flipped horizontally ready for pressing."
-      : "<strong>DO NOT MIRROR:</strong> Rear-coated clear glass/acrylic block — viewed through front glass.";
-    $("pressSpecBadge").textContent = `Press: ${p.tempC} °C • ${p.timeSec} s • ${p.pressure}`;
-    render();
-  }
-
-  function drawBackground(c, w, h) {
-    const { bgId, c1, c2, intensity } = state;
-    const f = intensity / 50;
-    c.save();
-    if (bgId === "white" || bgId === "cream") {
-      c.fillStyle = c1; c.fillRect(0, 0, w, h);
-    } else if (["blush", "sky", "sage", "sunset"].includes(bgId)) {
-      const g = c.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, c1); g.addColorStop(1, c2);
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-    } else if (bgId === "vignette" || bgId === "memorial") {
-      const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.1, w / 2, h / 2, Math.max(w, h) * (0.85 - 0.2 * f));
-      g.addColorStop(0, c1); g.addColorStop(1, c2);
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-    } else if (bgId === "goldFoil") {
-      const g = c.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, c1); g.addColorStop(0.5, c2); g.addColorStop(1, c1);
-      c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.strokeStyle = "rgba(255,255,255,0.22)"; c.lineWidth = Math.max(1, h * 0.003);
-      for (let y = 0; y < h; y += Math.max(4, h * 0.012)) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-    } else if (bgId === "navyGold") {
-      c.fillStyle = c1; c.fillRect(0, 0, w, h);
-      c.fillStyle = c2;
-      const dots = Math.round(130 * f);
-      for (let i = 0; i < dots; i++) {
-        const x = ((Math.sin(i * 78.233) * 43758.5453) % 1 + 1) % 1 * w;
-        const y = ((Math.sin(i * 19.137) * 21391.7123) % 1 + 1) % 1 * h;
-        const r = (((i % 5) + 1) * Math.min(w, h)) * 0.0022;
-        c.globalAlpha = 0.25 + (i % 4) * 0.15;
-        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-      }
-    } else if (bgId === "polka") {
-      c.fillStyle = c1; c.fillRect(0, 0, w, h);
-      c.fillStyle = c2;
-      const step = Math.max(18, Math.min(w, h) * (0.14 / Math.max(0.4, f)));
-      const rad = step * 0.2;
-      for (let y = step / 2, row = 0; y < h + step; y += step * 0.86, row++) {
-        for (let x = (row % 2 ? step / 2 : 0); x < w + step; x += step) {
-          c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill();
-        }
-      }
-    } else if (bgId === "stripes") {
-      c.fillStyle = c1; c.fillRect(0, 0, w, h);
-      c.strokeStyle = c2;
-      const sw = Math.max(10, Math.min(w, h) * (0.07 / Math.max(0.4, f)));
-      c.lineWidth = sw;
-      for (let x = -h; x < w + h; x += sw * 2) {
-        c.beginPath(); c.moveTo(x, 0); c.lineTo(x + h, h); c.stroke();
-      }
-    }
-    c.restore();
-  }
-
-  function roundRectPath(c, x, y, w, h, r) {
-    c.beginPath();
-    c.moveTo(x + r, y);
-    c.arcTo(x + w, y, x + w, y + h, r);
-    c.arcTo(x + w, y + h, x, y + h, r);
-    c.arcTo(x, y + h, x, y, r);
-    c.arcTo(x, y, x + w, y, r);
-    c.closePath();
-  }
-
-  function drawArtwork(c, w, h, spec) {
-    drawBackground(c, w, h);
-    const shape = $("photoShape").value;
-    const addBorder = $("photoBorderCheck").checked;
-
-    if (state.img) {
-      const iw = state.img.naturalWidth || state.img.width;
-      const ih = state.img.naturalHeight || state.img.height;
-      const cx = w * (0.5 + state.offsetX);
-      const cy = h * (0.5 + state.offsetY);
-
-      c.save();
-      if (shape === "full") {
-        const base = Math.max(w / iw, h / ih) * state.zoom;
-        c.drawImage(state.img, cx - (iw * base) / 2, cy - (ih * base) / 2, iw * base, ih * base);
-      } else {
-        const boxH = h * 0.72 * Math.min(1.35, state.zoom);
-        const boxW = Math.min(w * 0.42, boxH * (iw / ih));
-        const bx = cx - boxW / 2, by = cy - boxH / 2;
-        if (shape === "circle") {
-          c.beginPath(); c.ellipse(cx, cy, boxW / 2, boxH / 2, 0, 0, Math.PI * 2); c.closePath();
-        } else {
-          roundRectPath(c, bx, by, boxW, boxH, Math.min(boxW, boxH) * 0.08);
-        }
-        c.save(); c.clip();
-        const sc = Math.max(boxW / iw, boxH / ih);
-        c.drawImage(state.img, cx - (iw * sc) / 2, cy - (ih * sc) / 2, iw * sc, ih * sc);
-        c.restore();
-        if (addBorder) {
-          c.strokeStyle = "#ffffff";
-          c.lineWidth = Math.max(3, Math.min(w, h) * 0.014);
-          c.stroke();
-        }
-      }
-      c.restore();
-    }
-
-    const txt = $("captionText").value.trim();
-    if (txt) {
-      c.save();
-      const pxPerMm = w / spec.totalW;
-      const fontSize = (Number($("captionSize").value) / 3.5) * pxPerMm;
-      c.font = `700 ${Math.round(fontSize)}px system-ui, Georgia, sans-serif`;
-      c.fillStyle = $("captionColor").value;
-      c.textAlign = "center";
-      c.textBaseline = "bottom";
-      const safeBottom = h - (spec.bleed + spec.safe) * pxPerMm - fontSize * 0.15;
-      c.fillText(txt, w * (shape === "full" ? 0.5 : 0.5 + state.offsetX), safeBottom);
-      c.restore();
-    }
-  }
-
-  function drawMugOverlay(c, w, h, spec) {
-    const pxMm = w / spec.totalW;
-    const bx = spec.bleed * pxMm, by = spec.bleed * pxMm;
-    const bw = spec.bw * pxMm, bh = spec.bh * pxMm;
-    const safeIn = spec.safe * pxMm;
-    const padY = by + safeIn;
-    const zoneH = Math.max(20, bh - safeIn * 2);
-    const sideW = bw * 0.34; // ~71mm template window on a 210mm mug wrap
-
-    const zones = [
-      { cx: bx + bw * 0.23, title: "LEFT MUG SIDE", sub: "Faces Out (Right-Hand)" },
-      { cx: bx + bw * 0.77, title: "RIGHT MUG SIDE", sub: "Faces Drinker (Right-Hand)" }
-    ];
-
-    c.save();
-    // Centre line opposite handle
-    const midX = bx + bw * 0.5;
-    c.strokeStyle = "rgba(245, 158, 11, 0.95)";
-    c.lineWidth = 2;
-    c.setLineDash([6, 4]);
-    c.beginPath(); c.moveTo(midX, by); c.lineTo(midX, by + bh); c.stroke();
-
-    c.fillStyle = "rgba(15, 23, 42, 0.82)";
-    const tagW = 148, tagH = 20;
-    c.fillRect(midX - tagW / 2, by + 4, tagW, tagH);
-    c.fillStyle = "#fbbf24";
-    c.font = "700 10px system-ui, sans-serif";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText("CENTRE (OPPOSITE HANDLE)", midX, by + 14);
-
-    // Left & Right Mug Template Boxes + Crosshairs
-    zones.forEach(z => {
-      const zx = z.cx - sideW / 2;
-      c.fillStyle = "rgba(6, 182, 212, 0.09)";
-      c.fillRect(zx, padY, sideW, zoneH);
-      c.strokeStyle = "rgba(6, 182, 212, 0.95)";
-      c.lineWidth = 2;
-      c.setLineDash([7, 4]);
-      c.strokeRect(zx, padY, sideW, zoneH);
-
-      // Centre Crosshair inside each side template
-      const cy = padY + zoneH / 2;
-      c.setLineDash([]);
-      c.lineWidth = 1.5;
-      c.beginPath();
-      c.moveTo(z.cx - 12, cy); c.lineTo(z.cx + 12, cy);
-      c.moveTo(z.cx, cy - 12); c.lineTo(z.cx, cy + 12);
-      c.stroke();
-
-      c.fillStyle = "rgba(8, 51, 68, 0.85)";
-      c.fillRect(z.cx - 74, padY + 5, 148, 28);
-      c.fillStyle = "#67e8f9";
-      c.font = "700 10px system-ui, sans-serif";
-      c.fillText(z.title, z.cx, padY + 14);
-      c.fillStyle = "#e0f2fe";
-      c.font = "500 9px system-ui, sans-serif";
-      c.fillText(z.sub, z.cx, padY + 26);
+  function buildGroupedPresets() {
+    const sel = $("presetSelect"); sel.innerHTML = "";
+    const groups = {};
+    presets.forEach(p => { (groups[p.category || "Other"] = groups[p.category || "Other"] || []).push(p); });
+    Object.keys(groups).forEach(cat => {
+      const og = document.createElement("optgroup"); og.label = cat;
+      groups[cat].forEach(p => {
+        const o = document.createElement("option"); o.value = p.id; o.textContent = p.name; og.appendChild(o);
+      });
+      sel.appendChild(og);
     });
-    c.restore();
-  }
-
-  function drawGuides(c, w, h, spec) {
-    const pxMm = w / spec.totalW;
-    const bx = spec.bleed * pxMm, by = spec.bleed * pxMm;
-    const bw = spec.bw * pxMm, bh = spec.bh * pxMm;
-    const sx = (spec.bleed + spec.safe) * pxMm, sy = (spec.bleed + spec.safe) * pxMm;
-    const sw = Math.max(10, (spec.bw - spec.safe * 2) * pxMm);
-    const sh = Math.max(10, (spec.bh - spec.safe * 2) * pxMm);
-
-    c.save();
-    c.strokeStyle = "#ef4444"; c.lineWidth = 2; c.setLineDash([8, 5]);
-    c.strokeRect(bx, by, bw, bh);
-    c.strokeStyle = "#22c55e"; c.lineWidth = 1.8; c.setLineDash([5, 5]);
-    c.strokeRect(sx, sy, sw, sh);
-    c.restore();
-  }
-
-  function render() {
-    const spec = getSpec();
-    $("dimensionsBadge").textContent = `Print Size: ${spec.totalW} × ${spec.totalH} mm (${spec.pxW} × ${spec.pxH} px @ 300 DPI)`;
-    const scale = Math.min(1080 / spec.pxW, 720 / spec.pxH, 1);
-    canvas.width = Math.max(300, Math.round(spec.pxW * scale));
-    canvas.height = Math.max(160, Math.round(spec.pxH * scale));
-
-    drawArtwork(ctx, canvas.width, canvas.height, spec);
-    if ($("showGuidesCheck").checked) drawGuides(ctx, canvas.width, canvas.height, spec);
-    if ($("mugOverlayCheck").checked) drawMugOverlay(ctx, canvas.width, canvas.height, spec);
-  }
-
-  function snapToMugZone(normBlankX) {
-    const spec = getSpec();
-    const targetPx = spec.bleed + spec.bw * normBlankX;
-    state.offsetX = (targetPx / spec.totalW) - 0.5;
-    state.offsetY = 0;
-    if ($("photoShape").value === "full" && state.img) {
-      $("photoShape").value = "rounded";
-    }
-    render();
-  }
-
-  function export300Dpi() {
-    const spec = getSpec();
-    const out = document.createElement("canvas");
-    out.width = spec.pxW;
-    out.height = spec.pxH;
-    const octx = out.getContext("2d");
-    if ($("mirrorExportCheck").checked) {
-      octx.translate(out.width, 0);
-      octx.scale(-1, 1);
-    }
-    drawArtwork(octx, out.width, out.height, spec);
-    out.toBlob(blob => {
-      const a = document.createElement("a");
-      const tag = $("mirrorExportCheck").checked ? "MIRRORED" : "UNMIRRORED";
-      a.href = URL.createObjectURL(blob);
-      a.download = `${state.preset.id}-${spec.pxW}x${spec.pxH}-300dpi-${tag}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, "image/png");
-  }
-
-  function init() {
-    presets.forEach(p => {
-      const opt = document.createElement("option");
-      opt.value = p.id; opt.textContent = p.name;
-      $("presetSelect").appendChild(opt);
-    });
-
-    BG_TEMPLATES.forEach(t => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "bg-swatch" + (t.id === state.bgId ? " active" : "");
-      b.dataset.id = t.id;
-      b.innerHTML = `<div class="swatch-box" style="background:${t.css}"></div><div>${t.label}</div>`;
-      b.onclick = () => {
-        state.bgId = t.id; state.c1 = t.c1; state.c2 = t.c2;
-        $("bgColor1").value = t.c1; $("bgColor2").value = t.c2;
-        $("bgColor1Hex").textContent = t.c1; $("bgColor2Hex").textContent = t.c2;
-        document.querySelectorAll(".bg-swatch").forEach(el => el.classList.toggle("active", el.dataset.id === t.id));
-        render();
-      };
-      $("bgTemplateGrid").appendChild(b);
-    });
-
-    $("presetSelect").onchange = e => applyPreset(presets.find(p => p.id === e.target.value) || presets[0]);
-    ["blankWidthMm", "blankHeightMm", "bleedMm", "safeMm", "photoShape", "photoBorderCheck", "captionText", "captionSize", "captionColor", "showGuidesCheck", "mugOverlayCheck"].forEach(id => {
-      $(id).addEventListener("input", render);
-      $(id).addEventListener("change", render);
-    });
-
-    $("bgColor1").oninput = e => { state.c1 = e.target.value; $("bgColor1Hex").textContent = state.c1; render(); };
-    $("bgColor2").oninput = e => { state.c2 = e.target.value; $("bgColor2Hex").textContent = state.c2; render(); };
-    $("patternScale").oninput = e => { state.intensity = Number(e.target.value); $("patternVal").textContent = state.intensity + "%"; render(); };
-    $("photoScale").oninput = e => { state.zoom = Number(e.target.value) / 100; $("zoomVal").textContent = e.target.value + "%"; render(); };
-
-    $("snapLeftBtn").onclick = () => snapToMugZone(0.23);
-    $("snapCenterBtn").onclick = () => snapToMugZone(0.50);
-    $("snapRightBtn").onclick = () => snapToMugZone(0.77);
-
-    $("photoInput").onchange = e => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => { state.img = img; state.offsetX = 0; state.offsetY = 0; render(); };
-      img.src = URL.createObjectURL(file);
-    };
-
-    const startDrag = (x, y) => { state.dragging = true; state.lastX = x; state.lastY = y; };
-    const moveDrag = (x, y) => {
-      if (!state.dragging) return;
-      const rect = canvas.getBoundingClientRect();
-      state.offsetX += (x - state.lastX) / rect.width;
-      state.offsetY += (y - state.lastY) / rect.height;
-      state.lastX = x; state.lastY = y;
-      render();
-    };
-    canvas.addEventListener("mousedown", e => startDrag(e.clientX, e.clientY));
-    window.addEventListener("mousemove", e => moveDrag(e.clientX, e.clientY));
-    window.addEventListener("mouseup", () => { state.dragging = false; });
-    canvas.addEventListener("touchstart", e => { if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    canvas.addEventListener("touchmove", e => { if (e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    window.addEventListener("touchend", () => { state.dragging = false; });
-
-    $("exportPngBtn").onclick = export300Dpi;
-
-    const q = new URLSearchParams(window.location.search);
-    const req = q.get("preset") || q.get("blank");
+    const req = new URLSearchParams(location.search).get("preset");
     applyPreset(presets.find(p => p.id === req) || presets[0]);
   }
 
-  init();
+  function applyPreset(p) {
+    if (!p) return;
+    st.preset = p; $("presetSelect").value = p.id;
+    $("bwMm").value = p.widthMm; $("bhMm").value = p.heightMm;
+    $("bleedMm").value = p.bleedMm; $("safeMm").value = p.safeMm;
+    $("mirrorCheck").checked = Boolean(p.mirror);
+    const isMug = /mug|stein/i.test(p.id + p.name);
+    if (isMug && $("layoutSelect").value === "full1") $("layoutSelect").value = "mug2";
+    $("mirrorNotice").innerHTML = p.mirror
+      ? "<strong>MIRROR ON:</strong> Flips horizontally on export ready for heat pressing."
+      : "<strong>DO NOT MIRROR:</strong> Rear-coated clear glass/acrylic block.";
+    $("pressBadge").textContent = `Press: ${p.tempC} °C • ${p.timeSec} s • ${p.pressure}`;
+    syncSlotsUI(); render();
+  }
+
+  function getSpec() {
+    const bw = +$("bwMm").value || 210, bh = +$("bhMm").value || 90;
+    const bleed = +$("bleedMm").value || 0, safe = +$("safeMm").value || 0;
+    const gap = +$("gapMm").value || 0;
+    const tw = bw + bleed * 2, th = bh + bleed * 2;
+    return { bw, bh, bleed, safe, gap, tw, th, pxW: mm2px(tw), pxH: mm2px(th) };
+  }
+
+  function computeLayout(w, h, sp) {
+    const lay = $("layoutSelect").value;
+    const bx = (sp.bleed / sp.tw) * w, by = (sp.bleed / sp.th) * h;
+    const sx = ((sp.bleed + sp.safe) / sp.tw) * w, sy = ((sp.bleed + sp.safe) / sp.th) * h;
+    const gp = (sp.gap / sp.tw) * w;
+    const iw = w - sx * 2, ih = h - sy * 2;
+    let rects = [], spine = null;
+
+    if (lay === "full1") rects = [{ x:0, y:0, w, h, tag:"Slot 1 (Full Wrap)" }];
+    else if (lay === "left1") rects = [{ x:sx, y:sy, w:iw*0.43, h:ih, tag:"Slot 1 (Left Side)" }];
+    else if (lay === "right1") rects = [{ x:w-sx-iw*0.43, y:sy, w:iw*0.43, h:ih, tag:"Slot 1 (Right Side)" }];
+    else if (lay === "mug2") {
+      const sw = (iw - gp * 2) * 0.45;
+      rects = [{ x:sx, y:sy, w:sw, h:ih, tag:"Slot 1 (Left)" }, { x:w-sx-sw, y:sy, w:sw, h:ih, tag:"Slot 2 (Right)" }];
+    } else if (lay === "mug2spine") {
+      const spW = iw * 0.14, sw = (iw - spW - gp * 2) / 2;
+      spine = { x:(w - spW)/2, y:by, w:spW, h:h - by*2 };
+      rects = [{ x:sx, y:sy, w:sw, h:ih, tag:"Slot 1 (Left)" }, { x:w-sx-sw, y:sy, w:sw, h:ih, tag:"Slot 2 (Right)" }];
+    } else if (lay === "pano3") {
+      const sw = (iw - gp * 2) / 3;
+      for (let i=0;i<3;i++) rects.push({ x:sx + i*(sw+gp), y:sy, w:sw, h:ih, tag:`Slot ${i+1}` });
+    } else if (lay === "grid2x2") {
+      const sw = (iw - gp)/2, sh = (ih - gp)/2;
+      for (let r=0;r<2;r++) for (let c=0;c<2;c++) rects.push({ x:sx+c*(sw+gp), y:sy+r*(sh+gp), w:sw, h:sh, tag:`Slot ${r*2+c+1}` });
+    } else if (lay === "sq4row") {
+      const s = Math.min((iw - gp*3)/4, ih), tot = s*4 + gp*3, ox = (w - tot)/2, oy = (h - s)/2;
+      for (let i=0;i<4;i++) rects.push({ x:ox+i*(s+gp), y:oy, w:s, h:s, tag:`Sq ${i+1}` });
+    } else if (lay === "sq4block") {
+      const s = Math.min((iw - gp)/2, (ih - gp)/2), ox = (w - (s*2+gp))/2, oy = (h - (s*2+gp))/2;
+      for (let r=0;r<2;r++) for (let c=0;c<2;c++) rects.push({ x:ox+c*(s+gp), y:oy+r*(s+gp), w:s, h:s, tag:`Sq ${r*2+c+1}` });
+    } else if (lay === "mug8sq") {
+      const zoneW = iw * 0.44, s = Math.min((zoneW - gp)/2, (ih - gp)/2);
+      [sx + (zoneW - (s*2+gp))/2, w - sx - zoneW + (zoneW - (s*2+gp))/2].forEach((zx, zi) => {
+        for (let r=0;r<2;r++) for (let c=0;c<2;c++) rects.push({ x:zx+c*(s+gp), y:(h-(s*2+gp))/2+r*(s+gp), w:s, h:s, tag:`S${zi*4+r*2+c+1}` });
+      });
+    }
+    return { rects, spine, bx, by, sx, sy };
+  }
+
+  function syncSlotsUI() {
+    const { rects } = computeLayout(1000, 500, getSpec());
+    if (st.active >= rects.length) st.active = 0;
+    const bar = $("slotBar"); bar.innerHTML = "";
+    rects.forEach((r, i) => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "slot-pill" + (i === st.active ? " active" : "");
+      b.textContent = (st.slots[i].img ? "✓ " : "") + `Slot ${i+1}`;
+      b.onclick = () => { st.active = i; $("slotZoom").value = Math.round(st.slots[i].zoom*100); $("zoomVal").textContent = $("slotZoom").value+"%"; syncSlotsUI(); render(); };
+      bar.appendChild(b);
+    });
+    if ($("layoutSelect").value === "mug2spine" && $("spineMode").value === "bottom") $("spineMode").value = "vertical";
+  }
+
+  function drawBg(c, w, h) {
+    const { bg, c1, c2 } = st; c.save();
+    if (bg === "white" || bg === "cream") { c.fillStyle = c1; c.fillRect(0,0,w,h); }
+    else if (["blush","sky","sage","sunset","gold"].includes(bg)) {
+      const g = c.createLinearGradient(0,0,w,h); g.addColorStop(0,c1); g.addColorStop(1,c2); c.fillStyle = g; c.fillRect(0,0,w,h);
+    } else if (bg === "vignette" || bg === "slate") {
+      const g = c.createRadialGradient(w/2,h/2,w*0.08,w/2,h/2,Math.max(w,h)*0.7); g.addColorStop(0,c1); g.addColorStop(1,c2); c.fillStyle = g; c.fillRect(0,0,w,h);
+    } else if (bg === "navy") {
+      c.fillStyle = c1; c.fillRect(0,0,w,h); c.fillStyle = c2;
+      for (let i=0;i<120;i++) { c.globalAlpha = 0.2+(i%4)*0.15; c.beginPath(); c.arc(((i*73)%97)/97*w, ((i*41)%89)/89*h, Math.min(w,h)*0.005*(1+i%3), 0, 6.28); c.fill(); }
+    } else if (bg === "polka") {
+      c.fillStyle = c1; c.fillRect(0,0,w,h); c.fillStyle = c2; const stp = Math.min(w,h)*0.12;
+      for (let y=stp/2,r=0;y<h+stp;y+=stp*0.86,r++) for (let x=r%2?stp/2:0;x<w+stp;x+=stp) { c.beginPath(); c.arc(x,y,stp*0.2,0,6.28); c.fill(); }
+    } else if (bg === "stripes") {
+      c.fillStyle = c1; c.fillRect(0,0,w,h); c.strokeStyle = c2; const sw = Math.min(w,h)*0.06; c.lineWidth = sw;
+      for (let x=-h;x<w+h;x+=sw*2) { c.beginPath(); c.moveTo(x,0); c.lineTo(x+h,h); c.stroke(); }
+    }
+    c.restore();
+  }
+
+  function rRect(c, x, y, w, h, r) {
+    const rad = Math.min(r, w/2, h/2); c.beginPath();
+    c.moveTo(x+rad,y); c.arcTo(x+w,y,x+w,y+h,rad); c.arcTo(x+w,y+h,x,y+h,rad); c.arcTo(x,y+h,x,y,rad); c.arcTo(x,y,x+w,y,rad); c.closePath();
+  }
+
+  function drawScene(c, w, h, sp, isExport) {
+    drawBg(c, w, h);
+    const { rects, spine, bx, by, sx, sy } = computeLayout(w, h, sp);
+    if (!isExport) st.lastRects = rects;
+    const radPct = (+$("cornerPct").value || 0) / 100;
+
+    if (spine) {
+      c.fillStyle = $("spineBg").value; c.fillRect(spine.x, spine.y, spine.w, spine.h);
+    }
+
+    rects.forEach((r, i) => {
+      const sl = st.slots[i], rad = ($("layoutSelect").value === "full1") ? 0 : Math.min(r.w, r.h) * radPct;
+      if (sl.img) {
+        c.save(); rRect(c, r.x, r.y, r.w, r.h, rad); c.clip();
+        const iw = sl.img.naturalWidth || sl.img.width, ih = sl.img.naturalHeight || sl.img.height;
+        const sc = Math.max(r.w / iw, r.h / ih) * sl.zoom;
+        c.drawImage(sl.img, r.x + r.w/2 + sl.ox*r.w - (iw*sc)/2, r.y + r.h/2 + sl.oy*r.h - (ih*sc)/2, iw*sc, ih*sc);
+        c.restore();
+        if ($("borderCheck").checked && $("layoutSelect").value !== "full1") {
+          c.save(); rRect(c, r.x, r.y, r.w, r.h, rad); c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(2, Math.min(w,h)*0.01); c.stroke(); c.restore();
+        }
+      } else if (!isExport && $("overlayCheck").checked) {
+        c.save(); rRect(c, r.x, r.y, r.w, r.h, rad); c.fillStyle = "rgba(148,163,184,0.16)"; c.fill(); c.restore();
+      }
+    });
+
+    const txt = $("spineText").value.trim();
+    if (txt) {
+      const fz = (+$("txtSize").value / 470) * h;
+      c.save(); c.fillStyle = $("txtColor").value; c.font = `700 ${Math.round(fz)}px system-ui,sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+      const mode = $("spineMode").value;
+      if (mode === "vertical") { c.translate(w/2, h/2); c.rotate(-Math.PI/2); c.fillText(txt, 0, 0); }
+      else if (mode === "stacked") {
+        const words = txt.split(/\s+/), lh = fz * 1.15, startY = h/2 - ((words.length-1)*lh)/2;
+        words.forEach((wd, k) => c.fillText(wd, w/2, startY + k*lh));
+      } else { c.fillText(txt, w/2, h - sy - fz*0.7); }
+      c.restore();
+    }
+
+    if (isExport) return;
+
+    if ($("overlayCheck").checked) {
+      c.save();
+      c.strokeStyle = "rgba(6,182,212,0.85)"; c.lineWidth = 2; c.setLineDash([6, 4]);
+      c.beginPath(); c.moveTo(w/2, by); c.lineTo(w/2, h-by); c.stroke();
+      c.font = "700 11px system-ui,sans-serif"; c.fillStyle = "#0891b2"; c.textAlign = "center";
+      c.fillText("LEFT MUG SIDE", w*0.25, by+14); c.fillText("CENTRE / SPINE", w*0.5, by+14); c.fillText("RIGHT MUG SIDE", w*0.75, by+14);
+      rects.forEach((r, i) => {
+        c.strokeStyle = (i === st.active) ? "#f59e0b" : "#06b6d4"; c.lineWidth = (i === st.active) ? 3 : 1.8;
+        c.strokeRect(r.x, r.y, r.w, r.h);
+        c.setLineDash([]); c.fillStyle = (i === st.active) ? "#f59e0b" : "#0891b2";
+        c.fillRect(r.x+6, r.y+6, 78, 19); c.fillStyle = "#fff"; c.fillText(r.tag, r.x+45, r.y+19); c.setLineDash([6,4]);
+      });
+      c.restore();
+    }
+    if ($("guidesCheck").checked) {
+      c.save(); c.setLineDash([7, 5]); c.lineWidth = 1.6;
+      c.strokeStyle = "#ef4444"; c.strokeRect(bx, by, w-bx*2, h-by*2);
+      c.strokeStyle = "#22c55e"; c.strokeRect(sx, sy, w-sx*2, h-sy*2);
+      c.restore();
+    }
+  }
+
+  function render() {
+    const sp = getSpec();
+    const scale = Math.min(1080 / sp.pxW, 680 / sp.pxH);
+    cv.width = Math.max(300, Math.round(sp.pxW * scale));
+    cv.height = Math.max(180, Math.round(sp.pxH * scale));
+    $("dimBadge").textContent = `Print: ${sp.tw}×${sp.th} mm (${sp.pxW}×${sp.pxH} px @ 300 DPI)`;
+    drawScene(ctx, cv.width, cv.height, sp, false);
+  }
+
+  BGS.forEach(b => {
+    const el = document.createElement("button"); el.type = "button"; el.className = "bg-btn" + (b.id===st.bg?" active":"");
+    el.innerHTML = `<div class="sw" style="background:${b.s}"></div>${b.l}`;
+    el.onclick = () => {
+      st.bg = b.id; st.c1 = b.c1; st.c2 = b.c2; $("c1").value = b.c1; $("c2").value = b.c2;
+      $("c1Hex").textContent = b.c1; $("c2Hex").textContent = b.c2;
+      document.querySelectorAll(".bg-btn").forEach((x, k) => x.classList.toggle("active", BGS[k].id === b.id)); render();
+    };
+    $("bgGrid").appendChild(el);
+  });
+
+  $("presetSelect").onchange = e => applyPreset(presets.find(p => p.id === e.target.value));
+  $("layoutSelect").onchange = () => { syncSlotsUI(); render(); };
+  ["bwMm","bhMm","bleedMm","safeMm","overlayCheck","guidesCheck","borderCheck","spineText","txtSize","txtColor","spineBg","spineMode"].forEach(id => $(id).addEventListener("input", render));
+  $("gapMm").oninput = e => { $("gapVal").textContent = e.target.value+"mm"; render(); };
+  $("cornerPct").oninput = e => { $("radVal").textContent = e.target.value+"%"; render(); };
+  $("c1").oninput = e => { st.c1 = e.target.value; $("c1Hex").textContent = st.c1; render(); };
+  $("c2").oninput = e => { st.c2 = e.target.value; $("c2Hex").textContent = st.c2; render(); };
+  $("slotZoom").oninput = e => { st.slots[st.active].zoom = +e.target.value/100; $("zoomVal").textContent = e.target.value+"%"; render(); };
+
+  $("photoInput").onchange = e => {
+    const files = Array.from(e.target.files || []);
+    files.forEach((f, idx) => {
+      const target = files.length === 1 ? st.active : (st.active + idx) % 8;
+      const im = new Image();
+      im.onload = () => { st.slots[target] = { img:im, ox:0, oy:0, zoom:1 }; syncSlotsUI(); render(); };
+      im.src = URL.createObjectURL(f);
+    });
+  };
+
+  cv.onpointerdown = e => {
+    const b = cv.getBoundingClientRect(), mx = (e.clientX - b.left)*(cv.width/b.width), my = (e.clientY - b.top)*(cv.height/b.height);
+    const hit = st.lastRects.findIndex(r => mx>=r.x && mx<=r.x+r.w && my>=r.y && my<=r.y+r.h);
+    if (hit >= 0) { st.active = hit; $("slotZoom").value = Math.round(st.slots[hit].zoom*100); $("zoomVal").textContent = $("slotZoom").value+"%"; syncSlotsUI(); }
+    st.drag = true; st.lx = mx; st.ly = my; cv.setPointerCapture(e.pointerId); render();
+  };
+  cv.onpointermove = e => {
+    if (!st.drag) return;
+    const b = cv.getBoundingClientRect(), mx = (e.clientX - b.left)*(cv.width/b.width), my = (e.clientY - b.top)*(cv.height/b.height);
+    const r = st.lastRects[st.active] || { w:cv.width, h:cv.height };
+    st.slots[st.active].ox += (mx - st.lx) / r.w; st.slots[st.active].oy += (my - st.ly) / r.h;
+    st.lx = mx; st.ly = my; render();
+  };
+  cv.onpointerup = () => { st.drag = false; };
+
+  $("exportBtn").onclick = () => {
+    const sp = getSpec(), out = document.createElement("canvas");
+    out.width = sp.pxW; out.height = sp.pxH;
+    const oc = out.getContext("2d");
+    if ($("mirrorCheck").checked) { oc.translate(sp.pxW, 0); oc.scale(-1, 1); }
+    drawScene(oc, sp.pxW, sp.pxH, sp, true);
+    out.toBlob(blob => {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `${st.preset.id}-${$("layoutSelect").value}-300dpi.png`; a.click();
+    }, "image/png");
+  };
+
+  buildGroupedPresets(); syncSlotsUI();
 })();

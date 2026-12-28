@@ -3,149 +3,153 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Print Studio — SubliCraft 300 DPI Designer</title>
+  <title>SubliCraft 300 DPI Print Studio</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
-    .studio-header { background: #0f172a; color: #fff; padding: 0.8rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
-    .studio-header a { color: #cbd5e1; text-decoration: none; font-size: 0.88rem; }
-    .studio-layout { display: grid; grid-template-columns: 355px 1fr; gap: 1.2rem; max-width: 1440px; margin: 1.1rem auto; padding: 0 1rem 2rem; align-items: start; }
-    @media (max-width: 960px) { .studio-layout { grid-template-columns: 1fr; } }
-    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 8px rgba(15,23,42,0.05); }
-    .panel h2 { font-size: 0.95rem; margin: 0.9rem 0 0.6rem; color: #0f172a; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.35rem; }
-    .panel h2:first-child { margin-top: 0; }
-    .ctrl { margin-bottom: 0.75rem; }
-    .ctrl label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 0.25rem; }
-    .ctrl select, .ctrl input[type="text"], .ctrl input[type="number"] { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.85rem; box-sizing: border-box; }
-    .ctrl input[type="range"] { width: 100%; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.4rem; }
-    .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: 0.6rem; }
-    .bg-swatch { border: 2px solid #e2e8f0; border-radius: 7px; padding: 0.3rem 0.2rem; font-size: 0.7rem; font-weight: 600; text-align: center; cursor: pointer; background: #f8fafc; color: #1e293b; }
-    .bg-swatch.active { border-color: #4f46e5; background: #eef2ff; color: #312e81; }
-    .swatch-box { height: 22px; border-radius: 4px; margin-bottom: 0.2rem; border: 1px solid rgba(0,0,0,0.1); }
-    .color-pick { display: flex; align-items: center; gap: 0.35rem; border: 1px solid #cbd5e1; border-radius: 7px; padding: 0.25rem 0.45rem; font-size: 0.78rem; }
-    .color-pick input[type="color"] { border: none; width: 26px; height: 24px; padding: 0; background: none; cursor: pointer; }
-    .mirror-alert { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 7px; padding: 0.5rem 0.65rem; font-size: 0.78rem; margin-bottom: 0.7rem; }
-    .mug-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 0.55rem 0.65rem; margin-bottom: 0.7rem; font-size: 0.8rem; color: #1e3a8a; }
-    .checks { display: flex; flex-direction: column; gap: 0.38rem; font-size: 0.82rem; color: #334155; margin: 0.5rem 0; }
-    .btn-primary { width: 100%; background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 0.68rem; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
-    .btn-primary:hover { background: #4338ca; }
-    .btn-sm { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.38rem 0.3rem; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
-    .btn-sm:hover { border-color: #4f46e5; color: #4f46e5; }
-    .stage { background: #0f172a; border-radius: 12px; padding: 1.1rem; display: flex; flex-direction: column; align-items: center; min-height: 520px; }
-    .badge-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; width: 100%; justify-content: space-between; }
-    .pill { background: #1e293b; color: #f8fafc; font-size: 0.76rem; padding: 0.32rem 0.68rem; border-radius: 999px; }
-    #previewCanvas { max-width: 100%; max-height: 68vh; box-shadow: 0 12px 30px rgba(0,0,0,0.45); background: #fff; cursor: grab; }
-    #previewCanvas:active { cursor: grabbing; }
-    .stage-hint { color: #94a3b8; font-size: 0.78rem; margin-top: 0.7rem; text-align: center; line-height: 1.4; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#f8fafc; color:#0f172a; }
+    .hdr { background:#0f172a; color:#fff; padding:.75rem 1.2rem; display:flex; justify-content:space-between; align-items:center; }
+    .hdr a { color:#cbd5e1; text-decoration:none; font-size:.86rem; }
+    .wrap { display:grid; grid-template-columns:365px 1fr; gap:1.1rem; max-width:1460px; margin:1rem auto; padding:0 1rem 2rem; align-items:start; }
+    @media(max-width:960px){ .wrap{ grid-template-columns:1fr; } }
+    .panel { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:.95rem; box-shadow:0 2px 8px rgba(15,23,42,.05); }
+    .panel h2 { font-size:.9rem; margin:.85rem 0 .5rem; padding-bottom:.3rem; border-bottom:1px solid #f1f5f9; }
+    .panel h2:first-child { margin-top:0; }
+    .ctrl { margin-bottom:.65rem; }
+    .ctrl label { display:flex; justify-content:space-between; font-size:.78rem; font-weight:600; color:#334155; margin-bottom:.22rem; }
+    .ctrl select,.ctrl input[type="text"],.ctrl input[type="number"] { width:100%; padding:.42rem .55rem; border:1px solid #cbd5e1; border-radius:7px; font-size:.83rem; box-sizing:border-box; }
+    .ctrl input[type="range"] { width:100%; }
+    .r2 { display:grid; grid-template-columns:1fr 1fr; gap:.45rem; }
+    .bg-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.35rem; margin-bottom:.55rem; }
+    .bg-btn { border:2px solid #e2e8f0; border-radius:6px; padding:.25rem .15rem; font-size:.66rem; font-weight:600; text-align:center; cursor:pointer; background:#f8fafc; }
+    .bg-btn.active { border-color:#4f46e5; background:#eef2ff; color:#312e81; }
+    .sw { height:18px; border-radius:3px; margin-bottom:2px; border:1px solid rgba(0,0,0,.1); }
+    .cp { display:flex; align-items:center; gap:.3rem; border:1px solid #cbd5e1; border-radius:7px; padding:.2rem .4rem; font-size:.75rem; }
+    .cp input[type="color"] { border:none; width:24px; height:22px; padding:0; background:none; cursor:pointer; }
+    .overlay-box { background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; padding:.5rem .6rem; margin-bottom:.65rem; font-size:.78rem; color:#1e3a8a; }
+    .warn { background:#fef3c7; color:#92400e; border:1px solid #f59e0b; border-radius:7px; padding:.45rem .6rem; font-size:.76rem; margin-bottom:.65rem; }
+    .slot-bar { display:flex; flex-wrap:wrap; gap:.3rem; margin:.4rem 0; }
+    .slot-pill { border:1px solid #cbd5e1; background:#f8fafc; border-radius:6px; padding:.28rem .5rem; font-size:.73rem; font-weight:600; cursor:pointer; }
+    .slot-pill.active { background:#4f46e5; color:#fff; border-color:#4f46e5; }
+    .btn { width:100%; background:#4f46e5; color:#fff; border:none; border-radius:8px; padding:.65rem; font-size:.88rem; font-weight:700; cursor:pointer; }
+    .btn:hover { background:#4338ca; }
+    .stage { background:#0f172a; border-radius:12px; padding:1rem; display:flex; flex-direction:column; align-items:center; min-height:520px; position:sticky; top:1rem; }
+    .badges { display:flex; flex-wrap:wrap; gap:.45rem; width:100%; justify-content:space-between; margin-bottom:.75rem; }
+    .pill { background:#1e293b; color:#f8fafc; font-size:.75rem; padding:.3rem .65rem; border-radius:999px; }
+    #previewCanvas { max-width:100%; max-height:70vh; box-shadow:0 12px 30px rgba(0,0,0,.45); background:#fff; cursor:grab; }
+    .hint { color:#94a3b8; font-size:.76rem; margin-top:.65rem; text-align:center; line-height:1.4; }
   </style>
 </head>
 <body>
-  <header class="studio-header">
-    <div>
-      <strong>SubliCraft 300 DPI Studio</strong>
-      <span style="font-size:0.8rem;color:#94a3b8;margin-left:0.5rem;">Bleed, Mug Zones &amp; Background Designer</span>
-    </div>
-    <a href="index.html">&larr; Back to Blank Catalogue</a>
+  <header class="hdr">
+    <div><strong>SubliCraft 300 DPI Studio</strong> <span style="font-size:.8rem;color:#94a3b8;margin-left:.5rem;">Grouped Blanks • Mug Collage &amp; Spine • Backgrounds</span></div>
+    <a href="index.html">&larr; Blank Catalogue</a>
   </header>
 
-  <main class="studio-layout">
+  <main class="wrap">
     <aside class="panel">
-      <h2>1. Blank &amp; Mug Overlay</h2>
+      <h2>1. Grouped Sublimation Blank</h2>
       <div class="ctrl">
-        <label for="presetSelect">Sublimation Blank Preset</label>
+        <label for="presetSelect">Blank Preset (Grouped by Category)</label>
         <select id="presetSelect"></select>
       </div>
-      <div class="row2 ctrl">
-        <div><label for="blankWidthMm">Blank W (mm)</label><input type="number" id="blankWidthMm" min="20" max="600" value="210" /></div>
-        <div><label for="blankHeightMm">Blank H (mm)</label><input type="number" id="blankHeightMm" min="20" max="600" value="90" /></div>
+      <div class="r2 ctrl">
+        <div><label>Width (mm)</label><input type="number" id="bwMm" value="210" min="20" max="600" /></div>
+        <div><label>Height (mm)</label><input type="number" id="bhMm" value="90" min="20" max="600" /></div>
       </div>
-      <div class="row2 ctrl">
-        <div><label for="bleedMm">Bleed / side (mm)</label><input type="number" id="bleedMm" min="0" max="25" step="0.5" value="2" /></div>
-        <div><label for="safeMm">Safe Inset (mm)</label><input type="number" id="safeMm" min="0" max="40" value="6" /></div>
+      <div class="r2 ctrl">
+        <div><label>Bleed/side (mm)</label><input type="number" id="bleedMm" value="2" min="0" max="25" step="0.5" /></div>
+        <div><label>Safe Inset (mm)</label><input type="number" id="safeMm" value="6" min="0" max="40" /></div>
       </div>
+      <div id="mirrorNotice" class="warn"></div>
 
-      <div class="mug-box">
-        <label style="display:flex;align-items:center;gap:0.45rem;font-weight:700;cursor:pointer;">
-          <input type="checkbox" id="mugOverlayCheck" checked />
-          Show Mug Template Overlay (On / Off)
-        </label>
-        <div style="font-size:0.73rem;margin-top:0.25rem;color:#3b82f6;">Shows Left Side, Centre (Opposite Handle) &amp; Right Side template boxes + quick-snap:</div>
-        <div class="row3">
-          <button type="button" class="btn-sm" id="snapLeftBtn">Snap Left</button>
-          <button type="button" class="btn-sm" id="snapCenterBtn">Snap Centre</button>
-          <button type="button" class="btn-sm" id="snapRightBtn">Snap Right</button>
-        </div>
-      </div>
-
-      <div id="mirrorNotice" class="mirror-alert"></div>
-
-      <h2>2. Background Template</h2>
-      <div id="bgTemplateGrid" class="bg-grid"></div>
-      <div class="row2 ctrl">
-        <div>
-          <label>Primary Colour</label>
-          <div class="color-pick"><input type="color" id="bgColor1" value="#ffffff" /><span id="bgColor1Hex">#ffffff</span></div>
-        </div>
-        <div>
-          <label>Accent Colour</label>
-          <div class="color-pick"><input type="color" id="bgColor2" value="#f1f5f9" /><span id="bgColor2Hex">#f1f5f9</span></div>
-        </div>
-      </div>
+      <h2>2. Mug &amp; Multi-Photo Layout</h2>
       <div class="ctrl">
-        <label for="patternScale">Pattern / Gradient Intensity <span id="patternVal">50%</span></label>
-        <input type="range" id="patternScale" min="15" max="100" value="50" />
-      </div>
-
-      <h2>3. Photo &amp; Frame Style</h2>
-      <div class="ctrl">
-        <label for="photoInput">Upload Customer Photo</label>
-        <input type="file" id="photoInput" accept="image/*" />
-      </div>
-      <div class="ctrl">
-        <label for="photoScale">Photo Size / Zoom <span id="zoomVal">100%</span></label>
-        <input type="range" id="photoScale" min="15" max="250" value="100" />
-      </div>
-      <div class="ctrl">
-        <label for="photoShape">Photo Frame Mode</label>
-        <select id="photoShape">
-          <option value="full">Full-Bleed Edge to Edge</option>
-          <option value="rounded">Framed Rounded Card (Great for Mug Sides)</option>
-          <option value="circle">Circular / Oval Badge</option>
+        <label for="layoutSelect">Template Layout</label>
+        <select id="layoutSelect">
+          <optgroup label="Single Photo Layouts">
+            <option value="full1">1 Photo — Full Bleed / Full Wrap</option>
+            <option value="left1">1 Photo — Left Mug Side Only</option>
+            <option value="right1">1 Photo — Right Mug Side Only</option>
+          </optgroup>
+          <optgroup label="Mug Side &amp; Spine Layouts">
+            <option value="mug2">2 Photos — Left &amp; Right Mug Sides</option>
+            <option value="mug2spine">2 Photos + Centre Spine Banner</option>
+            <option value="pano3">3 Photos — Left, Centre &amp; Right</option>
+          </optgroup>
+          <optgroup label="Multi-Photo Grids &amp; Squares">
+            <option value="grid2x2">2 Over 2 (4 Photos — 2×2 Grid)</option>
+            <option value="sq4row">4 Square — Row of 4 Squares</option>
+            <option value="sq4block">4 Square — Centred 2×2 Block</option>
+            <option value="mug8sq">Mug 4 Square Per Side (8 Squares)</option>
+          </optgroup>
         </select>
       </div>
-      <div class="checks">
-        <label><input type="checkbox" id="photoBorderCheck" checked /> White keyline border around framed photo</label>
+
+      <div class="overlay-box">
+        <label style="display:flex;align-items:center;gap:.4rem;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="overlayCheck" checked /> Show Template &amp; Mug Position Overlay (On/Off)
+        </label>
+        <label style="display:flex;align-items:center;gap:.4rem;margin-top:.3rem;cursor:pointer;">
+          <input type="checkbox" id="guidesCheck" checked /> Show Red Trim &amp; Green Safe Lines
+        </label>
       </div>
 
-      <h2>4. Text / Caption</h2>
+      <div class="r2 ctrl">
+        <div><label>Slot Spacing <span id="gapVal">4mm</span></label><input type="range" id="gapMm" min="0" max="16" step="0.5" value="4" /></div>
+        <div><label>Corner Round <span id="radVal">12%</span></label><input type="range" id="cornerPct" min="0" max="50" value="12" /></div>
+      </div>
+
+      <h2>3. Upload Photos (Per Slot or Multi)</h2>
       <div class="ctrl">
-        <label for="captionText">Custom Caption (Optional)</label>
-        <input type="text" id="captionText" placeholder="e.g. Best Dog Mum • 2026" />
+        <label>Click a Slot (or tap on canvas):</label>
+        <div id="slotBar" class="slot-bar"></div>
       </div>
-      <div class="row2 ctrl">
-        <div><label for="captionSize">Text Size</label><input type="range" id="captionSize" min="14" max="90" value="32" /></div>
-        <div><label>Ink Colour</label><div class="color-pick"><input type="color" id="captionColor" value="#1e293b" /><span>Text</span></div></div>
+      <div class="ctrl">
+        <label for="photoInput">Upload Photo(s) — Select 1 or Multiple</label>
+        <input type="file" id="photoInput" accept="image/*" multiple />
+      </div>
+      <div class="ctrl">
+        <label>Active Slot Zoom <span id="zoomVal">100%</span></label>
+        <input type="range" id="slotZoom" min="30" max="300" value="100" />
+      </div>
+      <label style="font-size:.78rem;display:flex;gap:.4rem;margin-bottom:.5rem;"><input type="checkbox" id="borderCheck" checked /> Crisp white border around photo slots</label>
+
+      <h2>4. Background Template</h2>
+      <div id="bgGrid" class="bg-grid"></div>
+      <div class="r2 ctrl">
+        <div><label>Colour 1</label><div class="cp"><input type="color" id="c1" value="#ffffff" /><span id="c1Hex">#ffffff</span></div></div>
+        <div><label>Colour 2</label><div class="cp"><input type="color" id="c2" value="#fbcfe8" /><span id="c2Hex">#fbcfe8</span></div></div>
       </div>
 
-      <h2>5. Export 300 DPI Print File</h2>
-      <div class="checks">
-        <label><input type="checkbox" id="showGuidesCheck" checked /> Show Cut &amp; Safe-Zone Guides on Preview</label>
-        <label><input type="checkbox" id="mirrorExportCheck" checked /> Mirror Horizontally on Export</label>
+      <h2>5. Spine &amp; Caption Text</h2>
+      <div class="ctrl">
+        <label for="spineText">Centre Spine / Caption Text</label>
+        <input type="text" id="spineText" placeholder="e.g. BEST MUM • LOVE ALWAYS" />
       </div>
-      <button type="button" id="exportPngBtn" class="btn-primary">Download 300 DPI Print PNG</button>
+      <div class="r2 ctrl">
+        <div><label>Text Size</label><input type="range" id="txtSize" min="12" max="80" value="28" /></div>
+        <div><label>Text &amp; Spine</label><div class="cp"><input type="color" id="txtColor" value="#1e293b" /><input type="color" id="spineBg" value="#f1f5f9" /></div></div>
+      </div>
+      <div class="ctrl">
+        <select id="spineMode">
+          <option value="bottom">Bottom Caption Across Safe Zone</option>
+          <option value="vertical">Vertical Centre Spine (Rotated 90°)</option>
+          <option value="stacked">Upright Centre Spine (Stacked Words)</option>
+        </select>
+      </div>
+
+      <h2>6. Export 300 DPI PNG</h2>
+      <label style="font-size:.8rem;display:flex;gap:.4rem;margin-bottom:.6rem;"><input type="checkbox" id="mirrorCheck" checked /> Mirror Horizontally on Export</label>
+      <button type="button" id="exportBtn" class="btn">Download 300 DPI Print PNG</button>
     </aside>
 
     <section class="stage">
-      <div class="badge-bar">
-        <span id="dimensionsBadge" class="pill">Print Size: 214 × 94 mm @ 300 DPI</span>
-        <span id="pressSpecBadge" class="pill">Press: 190 °C • 180 s • Medium-Firm</span>
+      <div class="badges">
+        <span id="dimBadge" class="pill">Print Size</span>
+        <span id="pressBadge" class="pill">Press Settings</span>
       </div>
       <canvas id="previewCanvas" width="1070" height="470"></canvas>
-      <p class="stage-hint">
-        Drag on the canvas to position your photo. <strong>Red dashed</strong> = Blank edge • <strong>Green dashed</strong> = Safe zone • <strong>Cyan boxes</strong> = Mug Left, Centre &amp; Right template positions (overlays never export).
-      </p>
+      <p class="hint">Click any slot on the canvas to select it, then drag to reposition that photo. <strong>Cyan boxes</strong> = Template &amp; Mug Left/Spine/Right positions (never exported).</p>
     </section>
   </main>
 
