@@ -1,69 +1,66 @@
-(function () {
-  function P(id, category, name, widthMm, heightMm, bleedMm, safeMm, mirror, tempC, timeSec, pressure) {
-    return {
-      id, category, group: category, name, title: name,
-      widthMm, heightMm, width: widthMm, height: heightMm,
-      bleedMm, safeMm, bleed: bleedMm, safeInset: safeMm,
-      mirror, tempC, timeSec, pressure
-    };
-  }
+window.SUB_GROUPS = [
+  { id: "mugs", name: "Ceramic Mugs & Drinkware", icon: "☕", desc: "11oz, 15oz, Durham, Latte, Enamel & Skinny Tumblers" },
+  { id: "glass", name: "Crystal Glass & Acrylic Blocks", icon: "💎", desc: "Bevelled crystal photo blocks & freestanding acrylics" },
+  { id: "slates", name: "Rock Photo Slates", icon: "🪨", desc: "Chiselled edge square, rectangle, heart & arch slates" },
+  { id: "coasters", name: "Coasters & Placemats", icon: "🍺", desc: "Hardboard, unisub, glass coasters & placemats" },
+  { id: "metal", name: "Aluminium & Metal Panels", icon: "🖼️", desc: "ChromaLuxe & high-gloss HD aluminium wall panels" },
+  { id: "apparel", name: "Apparel & Fabric Gifts", icon: "👕", desc: "Polyester T-shirts, hoodies, cushions, totes & towels" },
+  { id: "gifts", name: "Jigsaws, Mousemats & Keyrings", icon: "🧩", desc: "Puzzles, desk mats, MDF/metal keyrings & ornaments" },
+  { id: "custom", name: "Custom Blank Size", icon: "📏", desc: "Enter any custom width, height, bleed & safe zone in mm" }
+];
 
-  const list = [
-    // 1. Ceramic Mugs & Drinkware
-    P("mug-11oz", "Ceramic Mugs & Drinkware", "11 oz Durham Mug (Full Wrap)", 210, 90, 2, 6, true, 190, 180, "Medium-Firm"),
-    P("mug-15oz", "Ceramic Mugs & Drinkware", "15 oz El Grande Mug (Full Wrap)", 215, 105, 2, 7, true, 190, 190, "Medium-Firm"),
-    P("mug-10oz-poly", "Ceramic Mugs & Drinkware", "10 oz Polymer / Camping Mug", 200, 82, 2, 6, true, 185, 150, "Medium-Firm"),
-    P("mug-12oz-latte", "Ceramic Mugs & Drinkware", "12 oz Latte Mug (Straight Zone)", 195, 85, 2, 7, true, 190, 180, "Medium"),
-    P("mug-stein", "Ceramic Mugs & Drinkware", "Frosted Glass / Ceramic Beer Stein", 215, 115, 3, 8, true, 190, 195, "Medium"),
-    P("tumbler-20oz", "Ceramic Mugs & Drinkware", "20 oz Skinny Tumbler (Full Wrap)", 236, 208, 3, 8, true, 185, 120, "Medium-Firm"),
-    P("bottle-500", "Ceramic Mugs & Drinkware", "500 ml Drinks Bottle Sleeve", 220, 135, 3, 8, true, 185, 110, "Medium"),
+window.SUB_PRESETS = [
+  // Mugs & Drinkware
+  { id: "mug-11oz", group: "mugs", name: "11oz Standard Mug (Full Wrap)", w: 210, h: 95, bleed: 3, safe: 6, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "190°C", time: "180s", press: "Medium", tip: "Pre-warm base in winter; keep text 6mm away from top/bottom lip." },
+  { id: "mug-11oz-std", group: "mugs", name: "11oz Mug (Standard 200×85mm)", w: 200, h: 85, bleed: 2, safe: 5, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "190°C", time: "180s", press: "Medium", tip: "Safe standard wrap leaving clean gap around handle." },
+  { id: "mug-15oz", group: "mugs", name: "15oz El Grande Mug (Full Wrap)", w: 215, h: 108, bleed: 3, safe: 7, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "190°C", time: "200s", press: "Medium", tip: "Use taller 15oz mug blanket for top-to-bottom coverage." },
+  { id: "mug-durham", group: "mugs", name: "10oz Durham Mug", w: 205, h: 90, bleed: 3, safe: 6, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "190°C", time: "180s", press: "Medium", tip: "Straight-sided UK classic; check straight alignment before taping." },
+  { id: "mug-enamel", group: "mugs", name: "10oz Enamel Camping Mug", w: 195, h: 72, bleed: 2, safe: 6, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "185°C", time: "150s", press: "Med-Firm", tip: "Keep ink clear of rolled stainless steel rim." },
+  { id: "tumbler-20oz", group: "mugs", name: "20oz Skinny Straight Tumbler", w: 236, h: 208, bleed: 3, safe: 8, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "185°C", time: "60s + rotate 60s", press: "Firm", tip: "Tape seam tightly along vertical overlap with heat tape." },
+  { id: "bottle-500", group: "mugs", name: "500ml Cola / Sports Bottle", w: 220, h: 135, bleed: 3, safe: 8, mirror: true, mug: true, shape: "rect", profile: "mug", temp: "185°C", time: "70s", press: "Medium", tip: "Remove plastic lid and rubber seal before pressing!" },
 
-    // 2. Crystal Glass & Acrylic Blocks
-    P("glass-sm", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Small (150×100 mm)", 150, 100, 5, 12, false, 185, 210, "Light-Medium"),
-    P("glass-med", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Medium (180×130 mm)", 180, 130, 5, 14, false, 185, 220, "Light-Medium"),
-    P("glass-lrg", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Large (200×150 mm)", 200, 150, 5, 15, false, 185, 240, "Light-Medium"),
-    P("glass-sq", "Crystal Glass & Acrylic Blocks", "Crystal Glass Block Square (100×100 mm)", 100, 100, 5, 12, false, 185, 195, "Light-Medium"),
-    P("glass-pano", "Crystal Glass & Acrylic Blocks", "Crystal Glass Panoramic (200×80 mm)", 200, 80, 5, 12, false, 185, 210, "Light-Medium"),
-    P("acrylic-15x10", "Crystal Glass & Acrylic Blocks", "Clear Acrylic Block (150×100 mm)", 150, 100, 4, 10, false, 180, 120, "Light"),
-    P("acrylic-sq", "Crystal Glass & Acrylic Blocks", "Clear Acrylic Square (100×100 mm)", 100, 100, 4, 10, false, 180, 110, "Light"),
+  // Glass & Acrylic Blocks
+  { id: "glass-150x100", group: "glass", name: "Glass Block Small (150×100mm)", w: 150, h: 100, bleed: 5, safe: 12, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "185°C", time: "210s", press: "Light-Med", tip: "Do NOT mirror for rear-coated clear crystal blocks; heat paper-side up with thin silicone pad." },
+  { id: "glass-180x130", group: "glass", name: "Glass Block Medium (180×130mm)", w: 180, h: 130, bleed: 5, safe: 14, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "185°C", time: "225s", press: "Light-Med", tip: "Keep ears/faces inside safe line to avoid bevel prism distortion." },
+  { id: "glass-200x150", group: "glass", name: "Glass Block Large (200×150mm)", w: 200, h: 150, bleed: 5, safe: 15, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "185°C", time: "240s", press: "Light-Med", tip: "Cool on warm towel; never set hot glass on cold stone." },
+  { id: "glass-100sq", group: "glass", name: "Glass Block Square (100×100mm)", w: 100, h: 100, bleed: 5, safe: 12, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "185°C", time: "195s", press: "Light-Med", tip: "Scratch tiny corner on back to verify coating side." },
+  { id: "glass-200x80", group: "glass", name: "Panoramic Glass Bar (200×80mm)", w: 200, h: 80, bleed: 5, safe: 10, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "185°C", time: "210s", press: "Light-Med", tip: "Ideal for three dogs side by side; check rear coating direction." },
+  { id: "acrylic-150x100", group: "glass", name: "Acrylic Photo Block (150×100mm)", w: 150, h: 100, bleed: 4, safe: 10, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "175°C", time: "120s", press: "Light", tip: "Peel protective film off BOTH sides; cool flat under heavy book so acrylic stays flat." },
 
-    // 3. Rock Photo Slates
-    P("slate-15x15", "Rock Photo Slates", "Square Rock Slate (140×140 mm)", 140, 140, 8, 16, true, 190, 360, "Medium + Silicone"),
-    P("slate-20x15", "Rock Photo Slates", "Medium Rock Slate (190×140 mm)", 190, 140, 8, 18, true, 190, 390, "Medium + Silicone"),
-    P("slate-30x20", "Rock Photo Slates", "Large Rock Slate (290×190 mm)", 290, 190, 10, 20, true, 190, 420, "Medium + Silicone"),
-    P("slate-heart", "Rock Photo Slates", "Heart Rock Slate (150×150 mm)", 150, 150, 8, 20, true, 190, 360, "Medium + Silicone"),
-    P("slate-pano", "Rock Photo Slates", "Panoramic Plaque Slate (290×120 mm)", 290, 120, 8, 18, true, 190, 390, "Medium + Silicone"),
+  // Rock Photo Slates
+  { id: "slate-200x150", group: "slates", name: "Rect Rock Slate Medium (190×140mm)", w: 190, h: 140, bleed: 8, safe: 18, mirror: true, mug: false, shape: "rect", profile: "slate", temp: "195°C", time: "420s", press: "Medium", tip: "Press slate face-down onto transfer with thick silicone pad on top to hug chiselled edges." },
+  { id: "slate-300x200", group: "slates", name: "Rect Rock Slate Large (290×190mm)", w: 290, h: 190, bleed: 8, safe: 20, mirror: true, mug: false, shape: "rect", profile: "slate", temp: "195°C", time: "450s", press: "Medium", tip: "Pre-press slate 30s to drive out moisture before taping print." },
+  { id: "slate-150sq", group: "slates", name: "Square Rock Slate (140×140mm)", w: 140, h: 140, bleed: 7, safe: 16, mirror: true, mug: false, shape: "rect", profile: "slate", temp: "195°C", time: "400s", press: "Medium", tip: "Wide safe zone keeps faces clear of raw fractured bevels." },
+  { id: "slate-heart", group: "slates", name: "Heart Rock Slate (150×150mm)", w: 150, h: 150, bleed: 8, safe: 20, mirror: true, mug: false, shape: "heart", profile: "slate", temp: "195°C", time: "400s", press: "Medium", tip: "Keep heads clear of top heart dip and bottom point." },
+  { id: "slate-arch", group: "slates", name: "Arch / Memorial Slate (150×200mm)", w: 150, h: 200, bleed: 8, safe: 18, mirror: true, mug: false, shape: "arch", profile: "slate", temp: "195°C", time: "420s", press: "Medium", tip: "Lovely memorial shape; keep text away from bottom stand feet." },
 
-    // 4. Coasters & Placemats
-    P("coaster-sq95", "Coasters & Placemats", "Unisub / MDF Square Coaster (95×95 mm)", 95, 95, 3, 6, true, 190, 60, "Medium"),
-    P("coaster-rd95", "Coasters & Placemats", "Unisub / MDF Round Coaster (95 mm)", 95, 95, 3, 8, true, 190, 60, "Medium"),
-    P("coaster-glass", "Coasters & Placemats", "Toughened Glass Coaster (100×100 mm)", 100, 100, 4, 8, false, 185, 180, "Light-Medium"),
-    P("placemat-std", "Coasters & Placemats", "Hardboard Placemat (230×190 mm)", 230, 190, 4, 10, true, 190, 65, "Medium"),
-    P("placemat-lrg", "Coasters & Placemats", "Large Dining Placemat (290×215 mm)", 290, 215, 4, 12, true, 190, 70, "Medium"),
+  // Coasters & Placemats
+  { id: "coaster-sq90", group: "coasters", name: "Square Hardboard Coaster (90×90mm)", w: 90, h: 90, bleed: 4, safe: 6, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "60s", press: "Medium", tip: "Remove clear plastic film first! Lint-roll white gloss face." },
+  { id: "coaster-sq100", group: "coasters", name: "Large Square Coaster (100×100mm)", w: 100, h: 100, bleed: 4, safe: 6, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "60s", press: "Medium", tip: "Check for clear film before taping." },
+  { id: "coaster-rnd95", group: "coasters", name: "Round Coaster (95mm Dia)", w: 95, h: 95, bleed: 4, safe: 7, mirror: true, mug: false, shape: "circle", profile: "mug", temp: "190°C", time: "60s", press: "Medium", tip: "Centre circle blank on printed bleed ring looking against light." },
+  { id: "coaster-glass", group: "coasters", name: "Glass Coaster Square (100×100mm)", w: 100, h: 100, bleed: 4, safe: 7, mirror: false, mug: false, shape: "rect", profile: "glass", temp: "185°C", time: "150s", press: "Light-Med", tip: "Do NOT mirror rear-coated clear glass coasters; attach rubber feet after cooling." },
+  { id: "placemat-hard", group: "coasters", name: "Hardboard Placemat (230×190mm)", w: 230, h: 190, bleed: 5, safe: 10, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "65s", press: "Medium", tip: "Peel protective film; cool flat under weight so MDF doesn't bow." },
 
-    // 5. Aluminium & Metal Panels
-    P("alu-a6", "Aluminium & Metal Panels", "Aluminium Panel A6 (148×105 mm)", 148, 105, 3, 7, true, 190, 55, "Light-Medium"),
-    P("alu-a5", "Aluminium & Metal Panels", "Aluminium Panel A5 (210×148 mm)", 210, 148, 3, 8, true, 190, 60, "Light-Medium"),
-    P("alu-a4", "Aluminium & Metal Panels", "Aluminium Panel A4 (297×210 mm)", 297, 210, 3, 10, true, 190, 65, "Light-Medium"),
-    P("alu-a3", "Aluminium & Metal Panels", "Aluminium Panel A3 (420×297 mm)", 420, 297, 4, 12, true, 190, 70, "Light-Medium"),
-    P("alu-bookmark", "Aluminium & Metal Panels", "Metal Bookmark (150×45 mm)", 150, 45, 3, 5, true, 190, 55, "Light-Medium"),
+  // Metal & Aluminium Panels
+  { id: "metal-a5", group: "metal", name: "Aluminium Panel A5 (210×148mm)", w: 210, h: 148, bleed: 4, safe: 8, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "60s", press: "Medium", tip: "ALWAYS peel clear or tinted protective plastic film off metal!" },
+  { id: "metal-a4", group: "metal", name: "Aluminium Panel A4 (297×210mm)", w: 297, h: 210, bleed: 4, safe: 10, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "65s", press: "Medium", tip: "Press metal face-down onto paper or paper-on-top per supplier." },
+  { id: "metal-200sq", group: "metal", name: "Square Metal Wall Sign (200×200mm)", w: 200, h: 200, bleed: 4, safe: 8, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "60s", press: "Medium", tip: "Peel protective film cleanly and wipe edges for sharp finish." },
+  { id: "metal-bcard", group: "metal", name: "Aluminium Business Card (86×54mm)", w: 86, h: 54, bleed: 3, safe: 5, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "50s", press: "Medium", tip: "Gang 4–8 cards per A4 sheet using Copies in print panel." },
 
-    // 6. Apparel & Fabric Gifts
-    P("tee-a4", "Apparel & Fabric Gifts", "Adult T-Shirt Front (A4 Portrait)", 210, 290, 0, 5, true, 190, 50, "Medium"),
-    P("tee-a3", "Apparel & Fabric Gifts", "Oversized Tee / Hoodie Print (A3)", 297, 410, 0, 8, true, 190, 55, "Medium"),
-    P("cushion-40", "Apparel & Fabric Gifts", "Cushion Cover 40×40 cm (Print Area)", 285, 285, 0, 10, true, 190, 55, "Medium"),
-    P("tote-bag", "Apparel & Fabric Gifts", "Polyester Tote Bag Panel (260×280 mm)", 260, 280, 0, 10, true, 190, 50, "Medium"),
-    P("bar-runner", "Apparel & Fabric Gifts", "Rubber-Backed Bar Runner (440×250 mm)", 440, 250, 5, 12, true, 190, 60, "Medium"),
+  // Apparel & Fabric Gifts
+  { id: "tshirt-a4land", group: "apparel", name: "Adult T-Shirt Chest Landscape (285×200mm)", w: 285, h: 200, bleed: 0, safe: 8, mirror: true, mug: false, shape: "rect", profile: "fabric", temp: "195°C", time: "50s", press: "Med-Firm", tip: "Lint-roll shirt first! Put butcher paper INSIDE shirt; tear paper edges softly to avoid press box marks." },
+  { id: "tshirt-a4port", group: "apparel", name: "Adult T-Shirt Chest Portrait (200×285mm)", w: 200, h: 285, bleed: 0, safe: 8, mirror: true, mug: false, shape: "rect", profile: "fabric", temp: "195°C", time: "50s", press: "Med-Firm", tip: "Pre-press 5 seconds to remove moisture & creases; lint-roll blue poly fibres." },
+  { id: "tshirt-pocket", group: "apparel", name: "Left Chest Logo / Pocket (95×95mm)", w: 95, h: 95, bleed: 0, safe: 5, mirror: true, mug: false, shape: "rect", profile: "fabric", temp: "195°C", time: "50s", press: "Medium", tip: "Use pressing pillow inside shirt to keep collar seams off platen." },
+  { id: "cushion-40", group: "apparel", name: "Cushion Cover 40cm (Print 280×280mm)", w: 280, h: 280, bleed: 0, safe: 10, mirror: true, mug: false, shape: "rect", profile: "fabric", temp: "195°C", time: "55s", press: "Medium", tip: "Hang metal zip OUTSIDE the heat press platen so zip doesn't melt or dent." },
+  { id: "totebag", group: "apparel", name: "Polyester Tote Bag Print (240×240mm)", w: 240, h: 240, bleed: 0, safe: 8, mirror: true, mug: false, shape: "rect", profile: "fabric", temp: "195°C", time: "50s", press: "Medium", tip: "Keep handles off platen and slip card/butcher paper inside bag." },
 
-    // 7. Jigsaws, Mousemats & Keyrings
-    P("mousemat", "Jigsaws, Mousemats & Keyrings", "Fabric Mousemat (235×196 mm)", 235, 196, 4, 8, true, 190, 55, "Medium"),
-    P("jigsaw-a4", "Jigsaws, Mousemats & Keyrings", "A4 Sublimation Jigsaw (290×200 mm)", 290, 200, 4, 8, true, 190, 55, "Medium"),
-    P("jigsaw-a5", "Jigsaws, Mousemats & Keyrings", "A5 Sublimation Jigsaw (200×145 mm)", 200, 145, 4, 7, true, 190, 55, "Medium"),
-    P("keyring-rect", "Jigsaws, Mousemats & Keyrings", "MDF Keyring Rectangular (60×40 mm)", 60, 40, 3, 5, true, 190, 60, "Medium"),
-    P("keyring-rd", "Jigsaws, Mousemats & Keyrings", "MDF Keyring Round (50×50 mm)", 50, 50, 3, 6, true, 190, 60, "Medium")
-  ];
+  // Jigsaws, Mousemats & Keyrings
+  { id: "jigsaw-a4", group: "gifts", name: "A4 Cardboard Jigsaw Puzzle (290×200mm)", w: 290, h: 200, bleed: 4, safe: 10, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "55s", press: "Medium", tip: "Pre-press 5s to vent moisture from cardboard backing." },
+  { id: "mousemat", group: "gifts", name: "Rect Fabric Mousemat (235×195mm)", w: 235, h: 195, bleed: 4, safe: 8, mirror: true, mug: false, shape: "rect", profile: "fabric", temp: "190°C", time: "55s", press: "Medium", tip: "Lint-roll white polyester top thoroughly before taping." },
+  { id: "keyring-rect", group: "gifts", name: "MDF / Polymer Keyring Rect (60×40mm)", w: 60, h: 40, bleed: 3, safe: 5, mirror: true, mug: false, shape: "rect", profile: "mug", temp: "190°C", time: "55s", press: "Medium", tip: "Peel thin protective plastic film off BOTH sides if double-sided." },
+  { id: "keyring-rnd", group: "gifts", name: "Round Keyring / Bauble Insert (50mm)", w: 50, h: 50, bleed: 3, safe: 5, mirror: true, mug: false, shape: "circle", profile: "mug", temp: "190°C", time: "55s", press: "Medium", tip: "Keep faces away from top keyring hole punch." },
+  { id: "ornament-75", group: "gifts", name: "Ceramic / MDF Bauble Disc (75mm)", w: 75, h: 75, bleed: 4, safe: 7, mirror: true, mug: false, shape: "circle", profile: "mug", temp: "190°C", time: "150s (Ceramic) / 60s (MDF)", press: "Medium", tip: "Leave space near top ribbon hole." },
 
-  window.SUBLI_PRESETS = list;
-  window.BLANK_PRESETS = list;
-  window.PRESETS = list;
-})();
+  // Custom
+  { id: "custom-blank", group: "custom", name: "Custom Size Blank (Enter Exact mm)", w: 150, h: 100, bleed: 5, safe: 10, mirror: true, mug: false, shape: "rect", profile: "neutral", temp: "Check Supplier", time: "Check Supplier", press: "Medium", tip: "Measure blank flat with a ruler and type exact mm on Step 1." }
+];
