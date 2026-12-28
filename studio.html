@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sublimation Studio Pro — 2-Page Editor</title>
+  <title>Sublimation Studio Pro — 2-Page Editor + 3D Mug</title>
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .stage-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin-bottom:10px; }
+    .stage-grid { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:center; width:100%; }
+    .mug3d-panel { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px; text-align:center; color:#e2e8f0; }
+    .mug3d-panel.hidden { display:none; }
+    .mug3d-controls { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-top:8px; font-size:0.78rem; }
+  </style>
 </head>
 <body>
   <header class="topbar no-print">
@@ -12,7 +19,7 @@
       <span class="brand-badge">300 DPI</span>
       <div>
         <h1>Sublimation Studio Pro</h1>
-        <p id="activeBlankSub">Full-Bleed Design, Collage & Print Studio</p>
+        <p id="activeBlankSub">Full-Bleed Design, Collage & 3D Mug Studio</p>
       </div>
     </div>
     <nav class="topnav">
@@ -28,7 +35,6 @@
         <button type="button" id="tabPage2" class="page-tab">Page 2: Colour & Print</button>
       </div>
 
-      <!-- PAGE 1 -->
       <div id="panelPage1">
         <div class="card">
           <h3>1. Blank Preset & Sizes (mm)</h3>
@@ -41,28 +47,28 @@
             <div><label>Safe</label><input type="number" id="safeInput" min="0" max="35" value="6" /></div>
           </div>
           <label class="chk"><input type="checkbox" id="guideCheck" checked /> Show Cut & Safe Zone Guides</label>
-          <label class="chk"><input type="checkbox" id="mugOverlayCheck" checked /> Show Mug & Slot Position Overlay (On/Off)</label>
+          <label class="chk"><input type="checkbox" id="mugOverlayCheck" checked /> Show Mug & Slot Position Overlay</label>
+          <label class="chk"><input type="checkbox" id="show3dCheck" checked /> Show Live 3D Mug Wrap Preview</label>
           <label class="chk"><input type="checkbox" id="mirrorCheck" checked /> Auto-Mirror on Export & Print</label>
-          <label class="chk"><input type="checkbox" id="liveFlipCheck" /> Preview Flipped on Screen</label>
+          <label class="chk"><input type="checkbox" id="liveFlipCheck" /> Preview Flipped on Flat Canvas</label>
         </div>
 
         <div class="card">
           <h3>2. Full-Wrap & Spine Background</h3>
-          <p style="margin:0 0 6px;font-size:0.76rem;color:var(--muted)">Covers the entire mug/blank from edge to edge, including bleed and centre spine.</p>
           <div id="bgSwatches" class="swatch-row"></div>
           <div class="row2">
             <div>
               <label>Background Style</label>
               <select id="bgStyleSelect">
                 <option value="solid">Solid Full Colour</option>
-                <option value="gradient">Smooth Ombré Gradient</option>
-                <option value="dots">Classic Polka Dots</option>
+                <option value="gradient">Ombré Gradient</option>
+                <option value="dots">Polka Dots</option>
                 <option value="stripes">Diagonal Stripes</option>
-                <option value="vignette">Soft Spotlight Glow</option>
+                <option value="vignette">Spotlight Glow</option>
               </select>
             </div>
             <div>
-              <label>Photo Margin / Spine Gap</label>
+              <label>Photo Margin / Spine</label>
               <input type="range" id="slotInsetRange" min="0" max="24" value="4" />
             </div>
           </div>
@@ -108,18 +114,18 @@
             <button type="button" id="clearPhotosBtn" class="btn">Clear Photos</button>
           </div>
 
-          <label>Selected Photo Slot (click slot on canvas to drag)</label>
+          <label>Selected Photo Slot (drag on canvas to pan)</label>
           <select id="slotSelect"></select>
 
           <div class="row2">
             <div>
-              <label>Photo Shape Mask</label>
+              <label>Shape Mask</label>
               <select id="slotMask">
                 <option value="rect">Rectangle</option>
-                <option value="round">Rounded Corners</option>
+                <option value="round">Rounded</option>
                 <option value="circle">Circle / Oval</option>
                 <option value="heart">Heart</option>
-                <option value="arch">Memorial Arch</option>
+                <option value="arch">Arch</option>
               </select>
             </div>
             <div><label>Photo Zoom</label><input type="range" id="slotZoom" min="30" max="300" value="100" /></div>
@@ -164,7 +170,6 @@
         <button type="button" id="goPage2Btn" class="btn btn-ok">Next: Page 2 — Colour Boost & Print →</button>
       </div>
 
-      <!-- PAGE 2 -->
       <div id="panelPage2" class="hidden">
         <div class="card">
           <h3>5. Sublimation Colour Booster</h3>
@@ -178,7 +183,7 @@
           <label>Saturation / Vibrance</label><input type="range" id="cSat" min="50" max="180" value="100" />
           <label>Contrast</label><input type="range" id="cCon" min="70" max="160" value="100" />
           <label>Brightness</label><input type="range" id="cBri" min="75" max="135" value="100" />
-          <label>Shadow Lift (Dark Fur Detail)</label><input type="range" id="cSha" min="0" max="50" value="0" />
+          <label>Shadow Lift</label><input type="range" id="cSha" min="0" max="50" value="0" />
           <label>Warmth</label><input type="range" id="cWarm" min="-30" max="30" value="0" />
           <button type="button" id="resetColBtn" class="btn" style="margin-top:6px">Reset Sliders</button>
         </div>
@@ -190,14 +195,11 @@
 
         <div class="card">
           <h3>7. Export 300 DPI PNG or Print Exact mm</h3>
-          <button type="button" id="downloadPngBtn" class="btn btn-ok" style="margin-bottom:10px">
-            ⬇ Download True 300 DPI PNG
-          </button>
+          <button type="button" id="downloadPngBtn" class="btn btn-ok" style="margin-bottom:10px">⬇ Download True 300 DPI PNG</button>
           <div class="row2" style="align-items:end">
             <div><label>Copies on Sheet</label><input type="number" id="printCopies" min="1" max="12" value="1" /></div>
             <button type="button" id="printMmBtn" class="btn btn-primary">🖨 Print Exact mm</button>
           </div>
-          <p style="margin:6px 0 0;font-size:0.75rem;color:var(--muted)">Guides never export. Set printer Scale to 100% / Actual Size.</p>
         </div>
 
         <button type="button" id="backPage1Btn" class="btn">← Back to Page 1: Layout & Design</button>
@@ -205,8 +207,23 @@
     </aside>
 
     <main class="stage">
-      <div class="canvas-box">
-        <canvas id="studioCanvas"></canvas>
+      <div class="stage-grid">
+        <div class="canvas-box">
+          <canvas id="studioCanvas"></canvas>
+        </div>
+
+        <div id="mug3dPanel" class="mug3d-panel">
+          <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px">Live 3D Mug Wrap Preview (Drag to Rotate)</div>
+          <canvas id="mug3dCanvas" width="340" height="320" style="cursor:grab;max-width:100%"></canvas>
+          <div class="mug3d-controls">
+            <input type="range" id="mugYawRange" min="0" max="360" value="0" style="width:130px" />
+            <button type="button" class="pill-btn" data-yaw="75">Left</button>
+            <button type="button" class="pill-btn" data-yaw="0">Spine</button>
+            <button type="button" class="pill-btn" data-yaw="285">Right</button>
+            <button type="button" class="pill-btn" data-yaw="180">Handle</button>
+            <button type="button" id="spin3dBtn" class="pill-btn">⟳ Spin</button>
+          </div>
+        </div>
       </div>
       <div id="canvasMeta" class="meta-bar"></div>
     </main>
