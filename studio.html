@@ -3,15 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sublimation Studio Pro — 2-Page Editor + 3D Mug</title>
+  <title>Sublimation Studio Pro — Custom Bg + 3D Mug Wrap</title>
   <link rel="stylesheet" href="styles.css" />
-  <style>
-    .stage-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; margin-bottom:10px; }
-    .stage-grid { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:center; width:100%; }
-    .mug3d-panel { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:12px; text-align:center; color:#e2e8f0; }
-    .mug3d-panel.hidden { display:none; }
-    .mug3d-controls { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-top:8px; font-size:0.78rem; }
-  </style>
 </head>
 <body>
   <header class="topbar no-print">
@@ -19,7 +12,7 @@
       <span class="brand-badge">300 DPI</span>
       <div>
         <h1>Sublimation Studio Pro</h1>
-        <p id="activeBlankSub">Full-Bleed Design, Collage & 3D Mug Studio</p>
+        <p id="activeBlankSub">Full-Bleed Design, Custom Bg & 3D Mug Studio</p>
       </div>
     </div>
     <nav class="topnav">
@@ -54,7 +47,7 @@
         </div>
 
         <div class="card">
-          <h3>2. Full-Wrap & Spine Background</h3>
+          <h3>2. Full-Wrap Colour & Custom Bg Image</h3>
           <div id="bgSwatches" class="swatch-row"></div>
           <div class="row2">
             <div>
@@ -67,10 +60,7 @@
                 <option value="vignette">Spotlight Glow</option>
               </select>
             </div>
-            <div>
-              <label>Photo Margin / Spine</label>
-              <input type="range" id="slotInsetRange" min="0" max="24" value="4" />
-            </div>
+            <div><label>Photo Margin / Spine</label><input type="range" id="slotInsetRange" min="0" max="24" value="4" /></div>
           </div>
           <div class="row2">
             <div><label>Main Bg Colour</label><input type="color" id="bgColor1" value="#ffffff" style="width:100%;height:30px" /></div>
@@ -105,7 +95,6 @@
             <option value="4-sq-center">4 Square (2×2 Centre Block)</option>
             <option value="8-mug">Mug: 2×2 Per Side (8 Squares)</option>
           </select>
-
           <div class="row2" style="margin-top:8px">
             <label class="btn btn-primary" style="text-align:center;margin:0">
               + Upload Photo(s)
@@ -113,10 +102,8 @@
             </label>
             <button type="button" id="clearPhotosBtn" class="btn">Clear Photos</button>
           </div>
-
           <label>Selected Photo Slot (drag on canvas to pan)</label>
           <select id="slotSelect"></select>
-
           <div class="row2">
             <div>
               <label>Shape Mask</label>
@@ -211,12 +198,11 @@
         <div class="canvas-box">
           <canvas id="studioCanvas"></canvas>
         </div>
-
         <div id="mug3dPanel" class="mug3d-panel">
-          <div style="font-weight:700;font-size:0.85rem;margin-bottom:6px">Live 3D Mug Wrap Preview (Drag to Rotate)</div>
-          <canvas id="mug3dCanvas" width="340" height="320" style="cursor:grab;max-width:100%"></canvas>
+          <div style="font-weight:700;font-size:0.84rem;margin-bottom:6px">Live 3D Mug Wrap Preview (Drag to Rotate)</div>
+          <canvas id="mug3dCanvas" width="330" height="310" style="cursor:grab;max-width:100%"></canvas>
           <div class="mug3d-controls">
-            <input type="range" id="mugYawRange" min="0" max="360" value="0" style="width:130px" />
+            <input type="range" id="mugYawRange" min="0" max="360" value="0" style="width:110px" />
             <button type="button" class="pill-btn" data-yaw="75">Left</button>
             <button type="button" class="pill-btn" data-yaw="0">Spine</button>
             <button type="button" class="pill-btn" data-yaw="285">Right</button>
