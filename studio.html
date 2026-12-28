@@ -6,215 +6,76 @@
   <title>Print Studio — SubliCraft 300 DPI Designer</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .studio-layout {
-      display: grid;
-      grid-template-columns: 350px 1fr;
-      gap: 1.25rem;
-      max-width: 1440px;
-      margin: 1.25rem auto;
-      padding: 0 1rem 2rem;
-      align-items: start;
-    }
-    @media (max-width: 960px) {
-      .studio-layout { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 1.1rem;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
-    }
-    .panel h2 {
-      font-size: 1rem;
-      margin: 0 0 0.75rem;
-      color: #0f172a;
-      border-bottom: 1px solid #f1f5f9;
-      padding-bottom: 0.45rem;
-    }
-    .control-group { margin-bottom: 0.9rem; }
-    .control-group label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.84rem;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 0.3rem;
-    }
-    .control-group select,
-    .control-group input[type="text"],
-    .control-group input[type="number"] {
-      width: 100%;
-      padding: 0.5rem 0.65rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      box-sizing: border-box;
-    }
-    .control-group input[type="range"] { width: 100%; }
-    .bg-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 0.45rem;
-      margin-bottom: 0.65rem;
-    }
-    .bg-swatch {
-      border: 2px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 0.35rem 0.25rem;
-      font-size: 0.72rem;
-      font-weight: 600;
-      text-align: center;
-      cursor: pointer;
-      background: #f8fafc;
-      color: #1e293b;
-      transition: border-color 0.15s, transform 0.1s;
-    }
-    .bg-swatch:hover { border-color: #6366f1; }
-    .bg-swatch.active {
-      border-color: #4f46e5;
-      background: #eef2ff;
-      color: #312e81;
-    }
-    .swatch-preview {
-      height: 26px;
-      border-radius: 5px;
-      margin-bottom: 0.25rem;
-      border: 1px solid rgba(0,0,0,0.08);
-    }
-    .color-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-    }
-    .color-picker-wrap {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 0.3rem 0.5rem;
-      font-size: 0.8rem;
-    }
-    .color-picker-wrap input[type="color"] {
-      border: none;
-      width: 28px;
-      height: 26px;
-      padding: 0;
-      background: none;
-      cursor: pointer;
-    }
-    .canvas-stage {
-      background: #0f172a;
-      border-radius: 12px;
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 540px;
-    }
-    #previewCanvas {
-      max-width: 100%;
-      max-height: 68vh;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      background: #ffffff;
-      cursor: grab;
-    }
-    #previewCanvas:active { cursor: grabbing; }
-    .badge-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.85rem;
-      width: 100%;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .spec-pill {
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 0.78rem;
-      padding: 0.35rem 0.7rem;
-      border-radius: 999px;
-    }
-    .mirror-alert {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #f59e0b;
-      border-radius: 8px;
-      padding: 0.55rem 0.75rem;
-      font-size: 0.8rem;
-      margin-bottom: 0.8rem;
-    }
-    .btn-primary {
-      width: 100%;
-      background: #4f46e5;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 0.7rem 1rem;
-      font-size: 0.92rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; }
+    .studio-header { background: #0f172a; color: #fff; padding: 0.8rem 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+    .studio-header a { color: #cbd5e1; text-decoration: none; font-size: 0.88rem; }
+    .studio-layout { display: grid; grid-template-columns: 355px 1fr; gap: 1.2rem; max-width: 1440px; margin: 1.1rem auto; padding: 0 1rem 2rem; align-items: start; }
+    @media (max-width: 960px) { .studio-layout { grid-template-columns: 1fr; } }
+    .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1rem; box-shadow: 0 2px 8px rgba(15,23,42,0.05); }
+    .panel h2 { font-size: 0.95rem; margin: 0.9rem 0 0.6rem; color: #0f172a; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.35rem; }
+    .panel h2:first-child { margin-top: 0; }
+    .ctrl { margin-bottom: 0.75rem; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 0.25rem; }
+    .ctrl select, .ctrl input[type="text"], .ctrl input[type="number"] { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 0.85rem; box-sizing: border-box; }
+    .ctrl input[type="range"] { width: 100%; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.4rem; }
+    .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-bottom: 0.6rem; }
+    .bg-swatch { border: 2px solid #e2e8f0; border-radius: 7px; padding: 0.3rem 0.2rem; font-size: 0.7rem; font-weight: 600; text-align: center; cursor: pointer; background: #f8fafc; color: #1e293b; }
+    .bg-swatch.active { border-color: #4f46e5; background: #eef2ff; color: #312e81; }
+    .swatch-box { height: 22px; border-radius: 4px; margin-bottom: 0.2rem; border: 1px solid rgba(0,0,0,0.1); }
+    .color-pick { display: flex; align-items: center; gap: 0.35rem; border: 1px solid #cbd5e1; border-radius: 7px; padding: 0.25rem 0.45rem; font-size: 0.78rem; }
+    .color-pick input[type="color"] { border: none; width: 26px; height: 24px; padding: 0; background: none; cursor: pointer; }
+    .mirror-alert { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; border-radius: 7px; padding: 0.5rem 0.65rem; font-size: 0.78rem; margin-bottom: 0.7rem; }
+    .mug-box { background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 0.55rem 0.65rem; margin-bottom: 0.7rem; font-size: 0.8rem; color: #1e3a8a; }
+    .checks { display: flex; flex-direction: column; gap: 0.38rem; font-size: 0.82rem; color: #334155; margin: 0.5rem 0; }
+    .btn-primary { width: 100%; background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 0.68rem; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
     .btn-primary:hover { background: #4338ca; }
-    .btn-secondary {
-      width: 100%;
-      background: #f1f5f9;
-      color: #1e293b;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 0.5rem 0.8rem;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 0.45rem;
-    }
-    .inline-checks {
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-      font-size: 0.84rem;
-      color: #334155;
-      margin: 0.65rem 0;
-    }
+    .btn-sm { background: #fff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.38rem 0.3rem; font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+    .btn-sm:hover { border-color: #4f46e5; color: #4f46e5; }
+    .stage { background: #0f172a; border-radius: 12px; padding: 1.1rem; display: flex; flex-direction: column; align-items: center; min-height: 520px; }
+    .badge-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; width: 100%; justify-content: space-between; }
+    .pill { background: #1e293b; color: #f8fafc; font-size: 0.76rem; padding: 0.32rem 0.68rem; border-radius: 999px; }
+    #previewCanvas { max-width: 100%; max-height: 68vh; box-shadow: 0 12px 30px rgba(0,0,0,0.45); background: #fff; cursor: grab; }
+    #previewCanvas:active { cursor: grabbing; }
+    .stage-hint { color: #94a3b8; font-size: 0.78rem; margin-top: 0.7rem; text-align: center; line-height: 1.4; }
   </style>
 </head>
 <body>
-  <header class="site-header" style="background:#0f172a;color:#fff;padding:0.85rem 1.25rem;display:flex;justify-content:space-between;align-items:center;">
+  <header class="studio-header">
     <div>
-      <strong style="font-size:1.1rem;">SubliCraft 300 DPI Studio</strong>
-      <span style="font-size:0.82rem;color:#94a3b8;margin-left:0.6rem;">Bleed, Safe-Zone &amp; Background Designer</span>
+      <strong>SubliCraft 300 DPI Studio</strong>
+      <span style="font-size:0.8rem;color:#94a3b8;margin-left:0.5rem;">Bleed, Mug Zones &amp; Background Designer</span>
     </div>
-    <a href="index.html" style="color:#cbd5e1;text-decoration:none;font-size:0.88rem;">&larr; Blank Catalogue</a>
+    <a href="index.html">&larr; Back to Blank Catalogue</a>
   </header>
 
   <main class="studio-layout">
     <aside class="panel">
-      <h2>1. Sublimation Blank</h2>
-      <div class="control-group">
-        <label for="presetSelect">Choose Blank Preset</label>
+      <h2>1. Blank &amp; Mug Overlay</h2>
+      <div class="ctrl">
+        <label for="presetSelect">Sublimation Blank Preset</label>
         <select id="presetSelect"></select>
       </div>
-      <div class="color-row control-group">
-        <div>
-          <label for="blankWidthMm">Blank W (mm)</label>
-          <input type="number" id="blankWidthMm" min="20" max="600" step="1" value="180" />
-        </div>
-        <div>
-          <label for="blankHeightMm">Blank H (mm)</label>
-          <input type="number" id="blankHeightMm" min="20" max="600" step="1" value="130" />
-        </div>
+      <div class="row2 ctrl">
+        <div><label for="blankWidthMm">Blank W (mm)</label><input type="number" id="blankWidthMm" min="20" max="600" value="210" /></div>
+        <div><label for="blankHeightMm">Blank H (mm)</label><input type="number" id="blankHeightMm" min="20" max="600" value="90" /></div>
       </div>
-      <div class="color-row control-group">
-        <div>
-          <label for="bleedMm">Bleed / side (mm)</label>
-          <input type="number" id="bleedMm" min="0" max="25" step="0.5" value="5" />
-        </div>
-        <div>
-          <label for="safeMm">Safe Inset (mm)</label>
-          <input type="number" id="safeMm" min="0" max="40" step="1" value="14" />
+      <div class="row2 ctrl">
+        <div><label for="bleedMm">Bleed / side (mm)</label><input type="number" id="bleedMm" min="0" max="25" step="0.5" value="2" /></div>
+        <div><label for="safeMm">Safe Inset (mm)</label><input type="number" id="safeMm" min="0" max="40" value="6" /></div>
+      </div>
+
+      <div class="mug-box">
+        <label style="display:flex;align-items:center;gap:0.45rem;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="mugOverlayCheck" checked />
+          Show Mug Template Overlay (On / Off)
+        </label>
+        <div style="font-size:0.73rem;margin-top:0.25rem;color:#3b82f6;">Shows Left Side, Centre (Opposite Handle) &amp; Right Side template boxes + quick-snap:</div>
+        <div class="row3">
+          <button type="button" class="btn-sm" id="snapLeftBtn">Snap Left</button>
+          <button type="button" class="btn-sm" id="snapCenterBtn">Snap Centre</button>
+          <button type="button" class="btn-sm" id="snapRightBtn">Snap Right</button>
         </div>
       </div>
 
@@ -222,86 +83,68 @@
 
       <h2>2. Background Template</h2>
       <div id="bgTemplateGrid" class="bg-grid"></div>
-
-      <div class="color-row control-group">
+      <div class="row2 ctrl">
         <div>
           <label>Primary Colour</label>
-          <div class="color-picker-wrap">
-            <input type="color" id="bgColor1" value="#fdf2f8" />
-            <span id="bgColor1Hex">#fdf2f8</span>
-          </div>
+          <div class="color-pick"><input type="color" id="bgColor1" value="#ffffff" /><span id="bgColor1Hex">#ffffff</span></div>
         </div>
         <div>
           <label>Accent Colour</label>
-          <div class="color-picker-wrap">
-            <input type="color" id="bgColor2" value="#fbcfe8" />
-            <span id="bgColor2Hex">#fbcfe8</span>
-          </div>
+          <div class="color-pick"><input type="color" id="bgColor2" value="#f1f5f9" /><span id="bgColor2Hex">#f1f5f9</span></div>
         </div>
       </div>
-
-      <div class="control-group">
-        <label for="patternScale">Pattern / Vignette Intensity <span id="patternVal">50%</span></label>
-        <input type="range" id="patternScale" min="10" max="100" value="50" />
+      <div class="ctrl">
+        <label for="patternScale">Pattern / Gradient Intensity <span id="patternVal">50%</span></label>
+        <input type="range" id="patternScale" min="15" max="100" value="50" />
       </div>
 
-      <h2>3. Customer Photo &amp; Frame</h2>
-      <div class="control-group">
-        <label for="photoInput">Upload Photo (JPG / PNG / WebP)</label>
+      <h2>3. Photo &amp; Frame Style</h2>
+      <div class="ctrl">
+        <label for="photoInput">Upload Customer Photo</label>
         <input type="file" id="photoInput" accept="image/*" />
       </div>
-      <div class="control-group">
-        <label for="photoScale">Photo Zoom <span id="zoomVal">100%</span></label>
-        <input type="range" id="photoScale" min="20" max="250" value="100" />
+      <div class="ctrl">
+        <label for="photoScale">Photo Size / Zoom <span id="zoomVal">100%</span></label>
+        <input type="range" id="photoScale" min="15" max="250" value="100" />
       </div>
-      <div class="control-group">
-        <label for="photoShape">Photo Frame Style</label>
+      <div class="ctrl">
+        <label for="photoShape">Photo Frame Mode</label>
         <select id="photoShape">
           <option value="full">Full-Bleed Edge to Edge</option>
-          <option value="rounded">Framed Rounded Card (Shows Background)</option>
-          <option value="circle">Circular / Oval Medallion</option>
+          <option value="rounded">Framed Rounded Card (Great for Mug Sides)</option>
+          <option value="circle">Circular / Oval Badge</option>
         </select>
       </div>
-      <div class="inline-checks">
-        <label><input type="checkbox" id="photoBorderCheck" checked /> Add crisp white border on framed photo</label>
+      <div class="checks">
+        <label><input type="checkbox" id="photoBorderCheck" checked /> White keyline border around framed photo</label>
       </div>
-      <button type="button" id="centerPhotoBtn" class="btn-secondary">Re-Centre Photo</button>
 
-      <h2 style="margin-top:1rem;">4. Caption / Personalisation</h2>
-      <div class="control-group">
-        <label for="captionText">Custom Text (Optional)</label>
-        <input type="text" id="captionText" placeholder="e.g. Forever in Our Hearts • Bella" />
+      <h2>4. Text / Caption</h2>
+      <div class="ctrl">
+        <label for="captionText">Custom Caption (Optional)</label>
+        <input type="text" id="captionText" placeholder="e.g. Best Dog Mum • 2026" />
       </div>
-      <div class="color-row control-group">
-        <div>
-          <label for="captionSize">Text Size</label>
-          <input type="range" id="captionSize" min="14" max="90" value="36" />
-        </div>
-        <div>
-          <label>Text Colour</label>
-          <div class="color-picker-wrap">
-            <input type="color" id="captionColor" value="#1e293b" />
-            <span>Ink</span>
-          </div>
-        </div>
+      <div class="row2 ctrl">
+        <div><label for="captionSize">Text Size</label><input type="range" id="captionSize" min="14" max="90" value="32" /></div>
+        <div><label>Ink Colour</label><div class="color-pick"><input type="color" id="captionColor" value="#1e293b" /><span>Text</span></div></div>
       </div>
 
       <h2>5. Export 300 DPI Print File</h2>
-      <div class="inline-checks">
-        <label><input type="checkbox" id="showGuidesCheck" checked /> Show Cut &amp; Safe Guides on Preview (never exported)</label>
-        <label><input type="checkbox" id="mirrorExportCheck" /> Mirror Horizontally on Export</label>
+      <div class="checks">
+        <label><input type="checkbox" id="showGuidesCheck" checked /> Show Cut &amp; Safe-Zone Guides on Preview</label>
+        <label><input type="checkbox" id="mirrorExportCheck" checked /> Mirror Horizontally on Export</label>
       </div>
       <button type="button" id="exportPngBtn" class="btn-primary">Download 300 DPI Print PNG</button>
     </aside>
 
-    <section class="canvas-stage">
+    <section class="stage">
       <div class="badge-bar">
-        <span id="dimensionsBadge" class="spec-pill">Print Size: 190 × 140 mm (2244 × 1654 px @ 300 DPI)</span>
-        <span id="pressSpecBadge" class="spec-pill">Press: 185 °C • 220 s • Light-Medium</span>
+        <span id="dimensionsBadge" class="pill">Print Size: 214 × 94 mm @ 300 DPI</span>
+        <span id="pressSpecBadge" class="pill">Press: 190 °C • 180 s • Medium-Firm</span>
       </div>
-      <canvas id="previewCanvas" width="1122" height="827"></canvas>
-      <p style="color:#94a3b8;font-size:0.8rem;margin-top:0.75rem;text-align:center;">
-        Drag directly on the canvas to position your photo. Red dashed line = Physical blank edge • Green dashed line = Safe zone for faces &amp; text.
+      <canvas id="previewCanvas" width="1070" height="470"></canvas>
+      <p class="stage-hint">
+        Drag on the canvas to position your photo. <strong>Red dashed</strong> = Blank edge • <strong>Green dashed</strong> = Safe zone • <strong>Cyan boxes</strong> = Mug Left, Centre &amp; Right template positions (overlays never export).
       </p>
     </section>
   </main>
