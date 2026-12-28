@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sublimation Studio Pro — Custom Bg + 3D Mug Wrap</title>
+  <title>Sublimation Studio Pro — Universal 3D Blank Preview</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <span class="brand-badge">300 DPI</span>
       <div>
         <h1>Sublimation Studio Pro</h1>
-        <p id="activeBlankSub">Full-Bleed Design, Custom Bg & 3D Mug Studio</p>
+        <p id="activeBlankSub">Full-Bleed Design & Universal 3D Blank Studio</p>
       </div>
     </div>
     <nav class="topnav">
@@ -40,8 +40,8 @@
             <div><label>Safe</label><input type="number" id="safeInput" min="0" max="35" value="6" /></div>
           </div>
           <label class="chk"><input type="checkbox" id="guideCheck" checked /> Show Cut & Safe Zone Guides</label>
-          <label class="chk"><input type="checkbox" id="mugOverlayCheck" checked /> Show Mug & Slot Position Overlay</label>
-          <label class="chk"><input type="checkbox" id="show3dCheck" checked /> Show Live 3D Mug Wrap Preview</label>
+          <label class="chk"><input type="checkbox" id="mugOverlayCheck" checked /> Show Slot & Spine Overlay</label>
+          <label class="chk"><input type="checkbox" id="show3dCheck" checked /> Show Live 3D Blank Preview</label>
           <label class="chk"><input type="checkbox" id="mirrorCheck" checked /> Auto-Mirror on Export & Print</label>
           <label class="chk"><input type="checkbox" id="liveFlipCheck" /> Preview Flipped on Flat Canvas</label>
         </div>
@@ -198,15 +198,15 @@
         <div class="canvas-box">
           <canvas id="studioCanvas"></canvas>
         </div>
-        <div id="mug3dPanel" class="mug3d-panel">
-          <div style="font-weight:700;font-size:0.84rem;margin-bottom:6px">Live 3D Mug Wrap Preview (Drag to Rotate)</div>
-          <canvas id="mug3dCanvas" width="330" height="310" style="cursor:grab;max-width:100%"></canvas>
+        <div id="mug3dPanel" class="preview3d-panel">
+          <div id="preview3dTitle" class="preview3d-title">Live 3D Blank Preview (Drag to Rotate)</div>
+          <canvas id="mug3dCanvas" width="340" height="330" style="cursor:grab;max-width:100%"></canvas>
           <div class="mug3d-controls">
-            <input type="range" id="mugYawRange" min="0" max="360" value="0" style="width:110px" />
-            <button type="button" class="pill-btn" data-yaw="75">Left</button>
-            <button type="button" class="pill-btn" data-yaw="0">Spine</button>
-            <button type="button" class="pill-btn" data-yaw="285">Right</button>
-            <button type="button" class="pill-btn" data-yaw="180">Handle</button>
+            <input type="range" id="mugYawRange" min="-180" max="180" value="0" style="width:110px" />
+            <button type="button" class="pill-btn" data-yaw="-55">Left</button>
+            <button type="button" class="pill-btn" data-yaw="0">Front</button>
+            <button type="button" class="pill-btn" data-yaw="55">Right</button>
+            <button type="button" class="pill-btn" data-yaw="180">Back</button>
             <button type="button" id="spin3dBtn" class="pill-btn">⟳ Spin</button>
           </div>
         </div>
