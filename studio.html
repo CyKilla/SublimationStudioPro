@@ -28,7 +28,7 @@
         <button type="button" id="tabPage2" class="page-tab">Page 2: Colour & Print</button>
       </div>
 
-      <!-- PAGE 1: BLANK, FULL BACKGROUND, COLLAGE & DRAGGABLE TEXT -->
+      <!-- PAGE 1 -->
       <div id="panelPage1">
         <div class="card">
           <h3>1. Blank Preset & Sizes (mm)</h3>
@@ -47,7 +47,7 @@
         </div>
 
         <div class="card">
-          <h3>2. Full-Wrap & Spine Background Colour</h3>
+          <h3>2. Full-Wrap & Spine Background</h3>
           <p style="margin:0 0 6px;font-size:0.76rem;color:var(--muted)">Covers the entire mug/blank from edge to edge, including bleed and centre spine.</p>
           <div id="bgSwatches" class="swatch-row"></div>
           <div class="row2">
@@ -67,8 +67,19 @@
             </div>
           </div>
           <div class="row2">
-            <div><label>Main Bg Colour</label><input type="color" id="bgColor1" value="#ffffff" style="width:100%;height:32px" /></div>
-            <div><label>Pattern / 2nd Colour</label><input type="color" id="bgColor2" value="#dbeafe" style="width:100%;height:32px" /></div>
+            <div><label>Main Bg Colour</label><input type="color" id="bgColor1" value="#ffffff" style="width:100%;height:30px" /></div>
+            <div><label>Pattern / 2nd Colour</label><input type="color" id="bgColor2" value="#dbeafe" style="width:100%;height:30px" /></div>
+          </div>
+          <div class="row2" style="margin-top:8px">
+            <label class="btn btn-primary" style="text-align:center;margin:0">
+              + Upload Bg Image
+              <input type="file" id="bgImgInput" accept="image/*" style="display:none" />
+            </label>
+            <button type="button" id="clearBgImgBtn" class="btn">Clear Bg Image</button>
+          </div>
+          <div class="row2">
+            <div><label>Bg Image Zoom</label><input type="range" id="bgImgZoom" min="100" max="250" value="100" /></div>
+            <div><label>Bg Image Opacity</label><input type="range" id="bgImgAlpha" min="10" max="100" value="100" /></div>
           </div>
         </div>
 
@@ -97,7 +108,7 @@
             <button type="button" id="clearPhotosBtn" class="btn">Clear Photos</button>
           </div>
 
-          <label>Selected Photo Slot (or click slot on canvas to drag)</label>
+          <label>Selected Photo Slot (click slot on canvas to drag)</label>
           <select id="slotSelect"></select>
 
           <div class="row2">
@@ -111,10 +122,7 @@
                 <option value="arch">Memorial Arch</option>
               </select>
             </div>
-            <div>
-              <label>Photo Zoom</label>
-              <input type="range" id="slotZoom" min="30" max="300" value="100" />
-            </div>
+            <div><label>Photo Zoom</label><input type="range" id="slotZoom" min="30" max="300" value="100" /></div>
           </div>
           <div class="row2">
             <div><label>Rotate (°)</label><input type="range" id="slotRot" min="-180" max="180" value="0" /></div>
@@ -156,7 +164,7 @@
         <button type="button" id="goPage2Btn" class="btn btn-ok">Next: Page 2 — Colour Boost & Print →</button>
       </div>
 
-      <!-- PAGE 2: COLOUR BOOSTER, PRESSING GUIDE & 300 DPI EXPORT -->
+      <!-- PAGE 2 -->
       <div id="panelPage2" class="hidden">
         <div class="card">
           <h3>5. Sublimation Colour Booster</h3>
@@ -189,7 +197,7 @@
             <div><label>Copies on Sheet</label><input type="number" id="printCopies" min="1" max="12" value="1" /></div>
             <button type="button" id="printMmBtn" class="btn btn-primary">🖨 Print Exact mm</button>
           </div>
-          <p style="margin:6px 0 0;font-size:0.75rem;color:var(--muted)">Guides never appear on exports. Set printer dialog Scale to 100% / Actual Size.</p>
+          <p style="margin:6px 0 0;font-size:0.75rem;color:var(--muted)">Guides never export. Set printer Scale to 100% / Actual Size.</p>
         </div>
 
         <button type="button" id="backPage1Btn" class="btn">← Back to Page 1: Layout & Design</button>
