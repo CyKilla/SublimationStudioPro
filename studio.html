@@ -1,273 +1,310 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sublimation Studio — Collage, Masks &amp; Print</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Print Studio — SubliCraft 300 DPI Designer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .studio-layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 1.25rem;
+      max-width: 1440px;
+      margin: 1.25rem auto;
+      padding: 0 1rem 2rem;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .studio-layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.1rem;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .panel h2 {
+      font-size: 1rem;
+      margin: 0 0 0.75rem;
+      color: #0f172a;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 0.45rem;
+    }
+    .control-group { margin-bottom: 0.9rem; }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.3rem;
+    }
+    .control-group select,
+    .control-group input[type="text"],
+    .control-group input[type="number"] {
+      width: 100%;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      box-sizing: border-box;
+    }
+    .control-group input[type="range"] { width: 100%; }
+    .bg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.45rem;
+      margin-bottom: 0.65rem;
+    }
+    .bg-swatch {
+      border: 2px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.35rem 0.25rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+      color: #1e293b;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .bg-swatch:hover { border-color: #6366f1; }
+    .bg-swatch.active {
+      border-color: #4f46e5;
+      background: #eef2ff;
+      color: #312e81;
+    }
+    .swatch-preview {
+      height: 26px;
+      border-radius: 5px;
+      margin-bottom: 0.25rem;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .color-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.8rem;
+    }
+    .color-picker-wrap input[type="color"] {
+      border: none;
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+    .canvas-stage {
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 540px;
+    }
+    #previewCanvas {
+      max-width: 100%;
+      max-height: 68vh;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      background: #ffffff;
+      cursor: grab;
+    }
+    #previewCanvas:active { cursor: grabbing; }
+    .badge-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .spec-pill {
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+    }
+    .mirror-alert {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+    .btn-primary {
+      width: 100%;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-secondary {
+      width: 100%;
+      background: #f1f5f9;
+      color: #1e293b;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.5rem 0.8rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 0.45rem;
+    }
+    .inline-checks {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-size: 0.84rem;
+      color: #334155;
+      margin: 0.65rem 0;
+    }
+  </style>
 </head>
 <body>
-  <header class="topbar no-print">
-    <div class="brand">
-      <span class="brand-badge">SUB STUDIO</span>
-      <div>
-        <h1 id="activeBlankTitle">Sublimation Studio</h1>
-        <p id="exportDimensionsInfo">Loading preset...</p>
-      </div>
+  <header class="site-header" style="background:#0f172a;color:#fff;padding:0.85rem 1.25rem;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <strong style="font-size:1.1rem;">SubliCraft 300 DPI Studio</strong>
+      <span style="font-size:0.82rem;color:#94a3b8;margin-left:0.6rem;">Bleed, Safe-Zone &amp; Background Designer</span>
     </div>
-    <div class="step-tabs">
-      <button type="button" id="tabPage1" class="step-tab active"><span class="step-num">1</span> Size, Collage &amp; Masks</button>
-      <button type="button" id="tabPage2" class="step-tab"><span class="step-num">2</span> Colour Boost &amp; Print</button>
-    </div>
-    <nav class="topnav">
-      <a class="nav-link" href="index.html">All Blanks</a>
-      <a class="nav-link active" href="studio.html">Studio</a>
-      <a class="nav-link" href="cheatsheet.html">Cheat-Sheet</a>
-    </nav>
+    <a href="index.html" style="color:#cbd5e1;text-decoration:none;font-size:0.88rem;">&larr; Blank Catalogue</a>
   </header>
 
-  <main class="studio-layout no-print">
-    <aside class="controls-panel">
-      <!-- STEP 1: BLANK, COLLAGE MASKS & TEXT -->
-      <div id="panelPage1" class="step-panel active">
-        <div class="panel-card">
-          <h3>1. Blank Size &amp; Guides (mm)</h3>
-          <label class="field-label" for="presetSelect">Preset Blank</label>
-          <select id="presetSelect" class="input"></select>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label" for="widthMm">Width (mm)</label>
-              <input id="widthMm" type="number" class="input" value="150" min="10" step="1">
-            </div>
-            <div>
-              <label class="field-label" for="heightMm">Height (mm)</label>
-              <input id="heightMm" type="number" class="input" value="100" min="10" step="1">
-            </div>
-            <div>
-              <label class="field-label" for="bleedMm">Bleed (mm)</label>
-              <input id="bleedMm" type="number" class="input" value="5" min="0" step="0.5">
-            </div>
-            <div>
-              <label class="field-label" for="safeMm">Safe Margin (mm)</label>
-              <input id="safeMm" type="number" class="input" value="12" min="0" step="1">
-            </div>
-          </div>
-
-          <div class="grid-2" style="margin-top:8px;">
-            <div>
-              <label class="field-label" for="shapeSelect">Blank Guide Shape</label>
-              <select id="shapeSelect" class="input">
-                <option value="rect">Rectangle / Square</option>
-                <option value="circle">Circle / Round</option>
-              </select>
-            </div>
-            <div class="checkbox-wrap">
-              <label class="check-row"><input id="mirrorToggle" type="checkbox"> Mirror Output</label>
-              <label class="check-row"><input id="guidesToggle" type="checkbox" checked> Show Guides</label>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="card-title-row">
-            <h3>2. Collage Layers &amp; Shape Masks</h3>
-            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
-              + Add Photo(s)
-              <input id="photoInput" type="file" accept="image/*" multiple class="hidden">
-            </label>
-          </div>
-          <p class="hint">Upload 1 or more photos. Click any photo on canvas to drag, mask or resize.</p>
-
-          <label class="field-label">Quick Collage Auto-Layouts</label>
-          <div class="preset-pills">
-            <button type="button" class="pill-btn" data-layout="single">1 Full</button>
-            <button type="button" class="pill-btn" data-layout="split2h">2 Side</button>
-            <button type="button" class="pill-btn" data-layout="split2v">2 Stack</button>
-            <button type="button" class="pill-btn" data-layout="wrap3">3 Mug Wrap</button>
-            <button type="button" class="pill-btn" data-layout="grid4">2&times;2 Grid</button>
-          </div>
-
-          <div class="grid-2" style="margin-bottom:8px;">
-            <div>
-              <label class="field-label" for="bgColorInput">Canvas Background</label>
-              <input id="bgColorInput" type="color" class="color-input" value="#ffffff">
-            </div>
-            <div>
-              <label class="field-label" for="collageGapMm">Layout Gap (mm)</label>
-              <input id="collageGapMm" type="number" class="input" value="3" min="0" max="25" step="0.5">
-            </div>
-          </div>
-
-          <div id="photoLayersList" class="layer-list"></div>
-
-          <div id="photoEditorBox" class="hidden">
-            <label class="field-label" for="maskSelect">Photo Shape Mask</label>
-            <select id="maskSelect" class="input" style="margin-bottom:8px;">
-              <option value="rect">Rectangle / Full Frame</option>
-              <option value="rounded">Rounded Corners</option>
-              <option value="circle">Circle Mask</option>
-              <option value="heart">Heart Mask</option>
-              <option value="arch">Arched Window Mask</option>
-            </select>
-
-            <div class="slider-row">
-              <label>Mask Frame Size <span id="frameSizeVal">100%</span></label>
-              <input id="frameSizeSlider" type="range" min="20" max="150" value="100">
-            </div>
-            <div class="slider-row">
-              <label>Photo Zoom Inside Mask <span id="zoomVal">100%</span></label>
-              <input id="zoomSlider" type="range" min="20" max="300" value="100">
-            </div>
-            <div class="slider-row">
-              <label>Rotation <span id="rotVal">0&deg;</span></label>
-              <input id="rotSlider" type="range" min="-180" max="180" value="0">
-            </div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <div>
-                <label class="field-label" for="borderSlider">Mask Border (<span id="borderVal">0</span> px)</label>
-                <input id="borderSlider" type="range" min="0" max="40" value="0">
-              </div>
-              <div>
-                <label class="field-label" for="borderColorInput">Border Colour</label>
-                <input id="borderColorInput" type="color" class="color-input" value="#ffffff">
-              </div>
-            </div>
-            <div class="btn-row">
-              <button type="button" id="fitCoverBtn" class="btn btn-secondary btn-sm">Fill Canvas</button>
-              <button type="button" id="fitSafeBtn" class="btn btn-secondary btn-sm">Center Safe</button>
-              <button type="button" id="photoUpBtn" class="btn btn-secondary btn-sm">&uarr; Front</button>
-              <button type="button" id="photoDownBtn" class="btn btn-secondary btn-sm">&darr; Back</button>
-              <button type="button" id="deletePhotoBtn" class="btn btn-danger btn-sm">Delete</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="card-title-row">
-            <h3>3. Text Overlays</h3>
-            <button type="button" id="addTextBtn" class="btn btn-secondary btn-sm">+ Add Text</button>
-          </div>
-          <div id="textLayersList" class="layer-list"></div>
-          <div id="textEditorBox" class="hidden">
-            <label class="field-label" for="textContent">Text</label>
-            <input id="textContent" type="text" class="input">
-            <div class="grid-2">
-              <div>
-                <label class="field-label" for="textFont">Font</label>
-                <select id="textFont" class="input">
-                  <option value="Georgia, serif">Georgia Serif</option>
-                  <option value="Arial, sans-serif">Arial Bold Sans</option>
-                  <option value="'Trebuchet MS', sans-serif">Trebuchet Clean</option>
-                  <option value="'Brush Script MT', cursive">Script Cursive</option>
-                  <option value="Impact, sans-serif">Impact Display</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label" for="textSize">Size (pt)</label>
-                <input id="textSize" type="number" class="input" value="26" min="6" max="200">
-              </div>
-              <div>
-                <label class="field-label" for="textColor">Fill Colour</label>
-                <input id="textColor" type="color" class="color-input" value="#ffffff">
-              </div>
-              <div>
-                <label class="field-label" for="strokeColor">Outline Colour</label>
-                <input id="strokeColor" type="color" class="color-input" value="#1f2937">
-              </div>
-            </div>
-            <div class="grid-2" style="margin-top:6px;">
-              <div>
-                <label class="field-label" for="strokeWidth">Outline Width</label>
-                <input id="strokeWidth" type="number" class="input" value="3" min="0" max="20">
-              </div>
-              <div class="checkbox-wrap">
-                <label class="check-row"><input id="textBold" type="checkbox" checked> Bold</label>
-                <label class="check-row"><input id="textShadow" type="checkbox" checked> Shadow</label>
-              </div>
-            </div>
-            <button type="button" id="deleteTextBtn" class="btn btn-danger btn-sm btn-block">Delete Text Layer</button>
-          </div>
-        </div>
-
-        <button type="button" id="goToPage2Btn" class="btn btn-primary btn-block">Next: Sublimation Colour Boost &amp; Print &rarr;</button>
+  <main class="studio-layout">
+    <aside class="panel">
+      <h2>1. Sublimation Blank</h2>
+      <div class="control-group">
+        <label for="presetSelect">Choose Blank Preset</label>
+        <select id="presetSelect"></select>
       </div>
-
-      <!-- STEP 2: COLOUR BOOST, PRESS GUIDE & EXPORT -->
-      <div id="panelPage2" class="step-panel">
-        <div class="panel-card">
-          <h3>4. Sublimation Colour Compensation</h3>
-          <p class="hint">Boosts vibrancy &amp; lifts dark shadows across all collage photos.</p>
-          <div class="preset-pills">
-            <button type="button" class="pill-btn" data-colpreset="neutral">Neutral (0)</button>
-            <button type="button" class="pill-btn" data-colpreset="glass">Glass Block</button>
-            <button type="button" class="pill-btn" data-colpreset="mug">Mug / Metal</button>
-            <button type="button" class="pill-btn" data-colpreset="slate">Rock Slate</button>
-            <button type="button" class="pill-btn" data-colpreset="fabric">Poly Fabric</button>
-          </div>
-
-          <div class="slider-row"><label>Saturation <span id="satVal">0</span></label><input id="satSlider" type="range" min="-50" max="80" value="0"></div>
-          <div class="slider-row"><label>Vibrance <span id="vibVal">0</span></label><input id="vibSlider" type="range" min="-50" max="80" value="0"></div>
-          <div class="slider-row"><label>Shadow Lift <span id="shadVal">0</span></label><input id="shadSlider" type="range" min="-40" max="60" value="0"></div>
-          <div class="slider-row"><label>Highlight Recovery <span id="highVal">0</span></label><input id="highSlider" type="range" min="-60" max="40" value="0"></div>
-          <div class="slider-row"><label>Contrast <span id="conVal">0</span></label><input id="conSlider" type="range" min="-40" max="60" value="0"></div>
-          <div class="slider-row"><label>Brightness <span id="briVal">0</span></label><input id="briSlider" type="range" min="-40" max="40" value="0"></div>
-          <div class="slider-row"><label>Warmth <span id="warmVal">0</span></label><input id="warmSlider" type="range" min="-40" max="40" value="0"></div>
-          <div class="slider-row"><label>Sharpness <span id="sharpVal">0</span></label><input id="sharpSlider" type="range" min="0" max="60" value="0"></div>
-
-          <button type="button" id="compareBtn" class="btn btn-secondary btn-sm btn-block">Hold to Compare Unboosted Original</button>
+      <div class="color-row control-group">
+        <div>
+          <label for="blankWidthMm">Blank W (mm)</label>
+          <input type="number" id="blankWidthMm" min="20" max="600" step="1" value="180" />
         </div>
-
-        <div class="panel-card">
-          <h3>5. Pressing Guide for Selected Blank</h3>
-          <div class="press-grid">
-            <div><strong>Temp:</strong> <span id="pressTemp">185 &deg;C</span></div>
-            <div><strong>Time:</strong> <span id="pressTime">210 sec</span></div>
-            <div><strong>Pressure:</strong> <span id="pressPressure">Light&ndash;Medium</span></div>
-            <div><strong>Mirror:</strong> <span id="pressMirrorNote">NO</span></div>
-          </div>
-          <p id="pressTip" class="press-tip"></p>
-        </div>
-
-        <div class="panel-card">
-          <h3>6. Export 300 DPI PNG or Print Exact mm</h3>
-          <button type="button" id="downloadPngBtn" class="btn btn-primary btn-block">Download 300 DPI PNG (Guides Hidden)</button>
-          <div class="grid-2" style="margin-top:10px;">
-            <div>
-              <label class="field-label" for="copiesSelect">Copies on Sheet</label>
-              <select id="copiesSelect" class="input">
-                <option value="1">1 Copy</option>
-                <option value="2">2 Copies</option>
-                <option value="4">4 Copies</option>
-                <option value="6">6 Copies</option>
-              </select>
-            </div>
-            <div class="checkbox-wrap">
-              <label class="check-row"><input id="cropMarksToggle" type="checkbox" checked> Dashed Trim Line</label>
-            </div>
-          </div>
-          <button type="button" id="printSheetBtn" class="btn btn-secondary btn-block">Print Exact-mm Sheet (100% Scale)</button>
-          <button type="button" id="backToPage1Btn" class="btn btn-ghost btn-sm btn-block">&larr; Back to Collage &amp; Masks</button>
+        <div>
+          <label for="blankHeightMm">Blank H (mm)</label>
+          <input type="number" id="blankHeightMm" min="20" max="600" step="1" value="130" />
         </div>
       </div>
+      <div class="color-row control-group">
+        <div>
+          <label for="bleedMm">Bleed / side (mm)</label>
+          <input type="number" id="bleedMm" min="0" max="25" step="0.5" value="5" />
+        </div>
+        <div>
+          <label for="safeMm">Safe Inset (mm)</label>
+          <input type="number" id="safeMm" min="0" max="40" step="1" value="14" />
+        </div>
+      </div>
+
+      <div id="mirrorNotice" class="mirror-alert"></div>
+
+      <h2>2. Background Template</h2>
+      <div id="bgTemplateGrid" class="bg-grid"></div>
+
+      <div class="color-row control-group">
+        <div>
+          <label>Primary Colour</label>
+          <div class="color-picker-wrap">
+            <input type="color" id="bgColor1" value="#fdf2f8" />
+            <span id="bgColor1Hex">#fdf2f8</span>
+          </div>
+        </div>
+        <div>
+          <label>Accent Colour</label>
+          <div class="color-picker-wrap">
+            <input type="color" id="bgColor2" value="#fbcfe8" />
+            <span id="bgColor2Hex">#fbcfe8</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label for="patternScale">Pattern / Vignette Intensity <span id="patternVal">50%</span></label>
+        <input type="range" id="patternScale" min="10" max="100" value="50" />
+      </div>
+
+      <h2>3. Customer Photo &amp; Frame</h2>
+      <div class="control-group">
+        <label for="photoInput">Upload Photo (JPG / PNG / WebP)</label>
+        <input type="file" id="photoInput" accept="image/*" />
+      </div>
+      <div class="control-group">
+        <label for="photoScale">Photo Zoom <span id="zoomVal">100%</span></label>
+        <input type="range" id="photoScale" min="20" max="250" value="100" />
+      </div>
+      <div class="control-group">
+        <label for="photoShape">Photo Frame Style</label>
+        <select id="photoShape">
+          <option value="full">Full-Bleed Edge to Edge</option>
+          <option value="rounded">Framed Rounded Card (Shows Background)</option>
+          <option value="circle">Circular / Oval Medallion</option>
+        </select>
+      </div>
+      <div class="inline-checks">
+        <label><input type="checkbox" id="photoBorderCheck" checked /> Add crisp white border on framed photo</label>
+      </div>
+      <button type="button" id="centerPhotoBtn" class="btn-secondary">Re-Centre Photo</button>
+
+      <h2 style="margin-top:1rem;">4. Caption / Personalisation</h2>
+      <div class="control-group">
+        <label for="captionText">Custom Text (Optional)</label>
+        <input type="text" id="captionText" placeholder="e.g. Forever in Our Hearts • Bella" />
+      </div>
+      <div class="color-row control-group">
+        <div>
+          <label for="captionSize">Text Size</label>
+          <input type="range" id="captionSize" min="14" max="90" value="36" />
+        </div>
+        <div>
+          <label>Text Colour</label>
+          <div class="color-picker-wrap">
+            <input type="color" id="captionColor" value="#1e293b" />
+            <span>Ink</span>
+          </div>
+        </div>
+      </div>
+
+      <h2>5. Export 300 DPI Print File</h2>
+      <div class="inline-checks">
+        <label><input type="checkbox" id="showGuidesCheck" checked /> Show Cut &amp; Safe Guides on Preview (never exported)</label>
+        <label><input type="checkbox" id="mirrorExportCheck" /> Mirror Horizontally on Export</label>
+      </div>
+      <button type="button" id="exportPngBtn" class="btn-primary">Download 300 DPI Print PNG</button>
     </aside>
 
     <section class="canvas-stage">
-      <div class="canvas-toolbar">
-        <div class="legend">
-          <span><i class="dot dot-bleed"></i>Red = Bleed Overhang</span>
-          <span><i class="dot dot-cut"></i>White Dashed = Blank Edge</span>
-          <span><i class="dot dot-safe"></i>Green Dashed = Safe Zone</span>
-        </div>
+      <div class="badge-bar">
+        <span id="dimensionsBadge" class="spec-pill">Print Size: 190 × 140 mm (2244 × 1654 px @ 300 DPI)</span>
+        <span id="pressSpecBadge" class="spec-pill">Press: 185 °C • 220 s • Light-Medium</span>
       </div>
-      <div class="canvas-wrapper">
-        <canvas id="studioCanvas" width="1890" height="1299"></canvas>
-      </div>
-      <p class="stage-footer">Drag any masked photo to move it; hold <strong>Shift + Drag</strong> to pan the image inside its Heart / Circle / Arch mask.</p>
+      <canvas id="previewCanvas" width="1122" height="827"></canvas>
+      <p style="color:#94a3b8;font-size:0.8rem;margin-top:0.75rem;text-align:center;">
+        Drag directly on the canvas to position your photo. Red dashed line = Physical blank edge • Green dashed line = Safe zone for faces &amp; text.
+      </p>
     </section>
   </main>
-
-  <div id="printContainer" class="print-only"></div>
 
   <script src="presets.js"></script>
   <script src="studio.js"></script>
