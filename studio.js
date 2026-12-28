@@ -1,639 +1,738 @@
 (function () {
   var groups = window.SUB_GROUPS || [];
   var presets = window.SUB_PRESETS || [];
-  var canvas = document.getElementById("previewCanvas");
+  var DPI = 300;
+  var MM_TO_PX = DPI / 25.4;
+
+  var canvas = document.getElementById("studioCanvas");
   var ctx = canvas.getContext("2d");
+  var presetSelect = document.getElementById("presetSelect");
+  var wInput = document.getElementById("wInput");
+  var hInput = document.getElementById("hInput");
+  var bleedInput = document.getElementById("bleedInput");
+  var safeInput = document.getElementById("safeInput");
+  var guideCheck = document.getElementById("guideCheck");
+  var mugOverlayCheck = document.getElementById("mugOverlayCheck");
+  var mirrorCheck = document.getElementById("mirrorCheck");
+  var liveFlipCheck = document.getElementById("liveFlipCheck");
+
+  var bgStyleSelect = document.getElementById("bgStyleSelect");
+  var bgColor1 = document.getElementById("bgColor1");
+  var bgColor2 = document.getElementById("bgColor2");
+  var slotInsetRange = document.getElementById("slotInsetRange");
+  var layoutSelect = document.getElementById("layoutSelect");
+  var slotSelect = document.getElementById("slotSelect");
+  var slotMask = document.getElementById("slotMask");
+  var slotZoom = document.getElementById("slotZoom");
+  var slotRot = document.getElementById("slotRot");
+  var slotBorderW = document.getElementById("slotBorderW");
+  var slotBorderCol = document.getElementById("slotBorderCol");
+  var spineText = document.getElementById("spineText");
+
+  var cSat = document.getElementById("cSat");
+  var cCon = document.getElementById("cCon");
+  var cBri = document.getElementById("cBri");
+  var cSha = document.getElementById("cSha");
+  var cWarm = document.getElementById("cWarm");
 
   var SWATCHES = [
-    "#ffffff", "#fef3c7", "#fce7f3", "#dbeafe", "#dcfce7", "#ede9fe",
-    "#fee2e2", "#f1f5f9", "#fde68a", "#99f6e4", "#fed7aa", "#cbd5e1",
-    "#1e293b", "#0f172a", "#1e3a8a", "#064e3b", "#7f1d1d", "#4c1d95"
+    { name: "Pure White", c1: "#ffffff", c2: "#e2e8f0" },
+    { name: "Jet Black", c1: "#111827", c2: "#374151" },
+    { name: "Royal Navy", c1: "#1e3a8a", c2: "#93c5fd" },
+    { name: "Sage Green", c1: "#d1fae5", c2: "#6ee7b7" },
+    { name: "Blush Pink", c1: "#fce7f3", c2: "#f9a8d4" },
+    { name: "Baby Sky", c1: "#e0f2fe", c2: "#7dd3fc" },
+    { name: "Warm Cream", c1: "#fef3c7", c2: "#fde68a" },
+    { name: "Deep Burgundy", c1: "#7f1d1d", c2: "#fca5a5" },
+    { name: "Forest Emerald", c1: "#064e3b", c2: "#6ee7b7" },
+    { name: "Charcoal Slate", c1: "#334155", c2: "#94a3b8" }
   ];
 
-  var state = {
-    presetId: "mug-11oz",
-    w: 210, h: 95, bleed: 3, safe: 6,
-    mirror: true, guides: true, mugOverlay: true, shape: "rect",
-    bg1: "#ffffff", bg2: "#dbeafe", bgStyle: "solid",
-    separateSpine: false, spineCol: "#1e293b",
-    layout: "2-spine", mask: "rect", padPct: 4,
-    borderPx: 0, borderCol: "#ffffff",
-    slots: [], activeSlot: 0,
-    texts: [], activeText: -1,
-    sat: 0, shd: 0, con: 0, bri: 0
+  var PROFILES = {
+    neutral: { sat: 100, con: 100, bri: 100, sha: 0, warm: 0 },
+    mug:     { sat: 114, con: 108, bri: 102, sha: 10, warm: 4 },
+    glass:   { sat: 126, con: 112, bri: 104, sha: 22, warm: 6 },
+    slate:   { sat: 122, con: 115, bri: 106, sha: 20, warm: 5 },
+    fabric:  { sat: 118, con: 110, bri: 103, sha: 12, warm: 3 }
   };
 
-  function mmToPx(mm) { return Math.round((mm * 300) / 25.4); }
+  var state = {
+    preset: presets[0],
+    slots: [],
+    activeSlot: 0,
+    texts: [],
+    activeText: -1,
+    drag: null
+  };
 
-  // Populate grouped blank select
-  var presetSelect = document.getElementById("presetSelect");
-  groups.forEach(function (g) {
-    var og = document.createElement("optgroup");
-    og.label = g.icon + " " + g.name;
-    presets.filter(function (p) { return p.group === g.id; }).forEach(function (p) {
-      var opt = document.createElement("option");
-      opt.value = p.id;
-      opt.textContent = p.name + " (" + p.w + "×" + p.h + "mm)";
-      og.appendChild(opt);
-    });
-    presetSelect.appendChild(og);
-  });
+  function ensureSlot(i) {
+    while (state.slots.length <= i) {
+      state.slots.push({ img: null, panX: 0, panY: 0, zoom: 100, rot: 0, mask: "rect", bw: 0, bc: "#ffffff" });
+    }
+    return state.slots[i];
+  }
 
-  // Populate full-wrap background colour swatches
+  // Build Swatches (Full Mug & Spine Coverage)
   var swatchWrap = document.getElementById("bgSwatches");
-  SWATCHES.forEach(function (hex) {
+  SWATCHES.forEach(function (sw, idx) {
     var b = document.createElement("button");
     b.type = "button";
-    b.className = "color-swatch" + (hex === state.bg1 ? " active" : "");
-    b.style.background = hex;
-    b.title = hex;
+    b.className = "swatch" + (idx === 0 ? " active" : "");
+    b.title = sw.name + " (Covers full wrap & spine)";
+    b.style.background = sw.c1;
     b.addEventListener("click", function () {
-      state.bg1 = hex;
-      document.getElementById("bgCol1").value = hex;
-      Array.from(swatchWrap.children).forEach(function (el) { el.classList.remove("active"); });
+      bgColor1.value = sw.c1;
+      bgColor2.value = sw.c2;
+      Array.prototype.forEach.call(swatchWrap.children, function (el) { el.classList.remove("active"); });
       b.classList.add("active");
-      render(false);
+      render();
     });
     swatchWrap.appendChild(b);
   });
 
-  function getLayoutRects(layout, W, H, bleedPx, padPct) {
-    var ix = bleedPx, iy = bleedPx, iw = W - bleedPx * 2, ih = H - bleedPx * 2;
-    var pad = Math.round(Math.min(iw, ih) * (padPct / 100));
-    function inset(x, y, w, h) {
-      return { x: x + pad, y: y + pad, w: Math.max(20, w - pad * 2), h: Math.max(20, h - pad * 2) };
-    }
-    if (layout === "1-full") {
-      return pad === 0 ? [{ x: 0, y: 0, w: W, h: H, label: "Full Wrap" }] : [ Object.assign(inset(ix, iy, iw, ih), { label: "Full" }) ];
-    }
-    if (layout === "1-left") return [ Object.assign(inset(ix, iy, iw * 0.44, ih), { label: "Left Side" }) ];
-    if (layout === "1-right") return [ Object.assign(inset(ix + iw * 0.56, iy, iw * 0.44, ih), { label: "Right Side" }) ];
-    if (layout === "2-sides") return [
-      Object.assign(inset(ix, iy, iw * 0.46, ih), { label: "Left Photo" }),
-      Object.assign(inset(ix + iw * 0.54, iy, iw * 0.46, ih), { label: "Right Photo" })
-    ];
-    if (layout === "2-spine") return [
-      Object.assign(inset(ix, iy, iw * 0.41, ih), { label: "Left Photo" }),
-      Object.assign(inset(ix + iw * 0.59, iy, iw * 0.41, ih), { label: "Right Photo" })
-    ];
-    if (layout === "3-wrap") return [
-      Object.assign(inset(ix, iy, iw / 3, ih), { label: "Left" }),
-      Object.assign(inset(ix + iw / 3, iy, iw / 3, ih), { label: "Centre Spine" }),
-      Object.assign(inset(ix + (iw * 2) / 3, iy, iw / 3, ih), { label: "Right" })
-    ];
-    if (layout === "2x2-over") return [
-      Object.assign(inset(ix, iy, iw / 2, ih / 2), { label: "Top Left" }),
-      Object.assign(inset(ix + iw / 2, iy, iw / 2, ih / 2), { label: "Top Right" }),
-      Object.assign(inset(ix, iy + ih / 2, iw / 2, ih / 2), { label: "Bot Left" }),
-      Object.assign(inset(ix + iw / 2, iy + ih / 2, iw / 2, ih / 2), { label: "Bot Right" })
-    ];
-    if (layout === "4-row") {
-      var arr = [];
-      for (var i = 0; i < 4; i++) arr.push(Object.assign(inset(ix + (iw * i) / 4, iy, iw / 4, ih), { label: "Slot " + (i + 1) }));
-      return arr;
-    }
-    if (layout === "4-block") {
-      var side = Math.min(iw * 0.7, ih * 0.92), bx = ix + (iw - side) / 2, by = iy + (ih - side) / 2;
-      return [
-        Object.assign(inset(bx, by, side / 2, side / 2), { label: "TL" }),
-        Object.assign(inset(bx + side / 2, by, side / 2, side / 2), { label: "TR" }),
-        Object.assign(inset(bx, by + side / 2, side / 2, side / 2), { label: "BL" }),
-        Object.assign(inset(bx + side / 2, by + side / 2, side / 2, side / 2), { label: "BR" })
-      ];
-    }
-    if (layout === "8-mug") {
-      var res = [], lw = iw * 0.43, rx = ix + iw * 0.57;
-      for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++)
-        res.push(Object.assign(inset(ix + (lw * c) / 2, iy + (ih * r) / 2, lw / 2, ih / 2), { label: "L" + (r * 2 + c + 1) }));
-      for (var r2 = 0; r2 < 2; r2++) for (var c2 = 0; c2 < 2; c2++)
-        res.push(Object.assign(inset(rx + (lw * c2) / 2, iy + (ih * r2) / 2, lw / 2, ih / 2), { label: "R" + (r2 * 2 + c2 + 1) }));
-      return res;
-    }
-    return [{ x: 0, y: 0, w: W, h: H, label: "Full" }];
-  }
-
-  function ensureSlots(count) {
-    while (state.slots.length < count) {
-      state.slots.push({ img: null, panX: 0, panY: 0, zoom: 100 });
-    }
-    if (state.activeSlot >= count) state.activeSlot = 0;
-    renderSlotPills(count);
-  }
-
-  function renderSlotPills(count) {
-    var bar = document.getElementById("slotPills");
-    bar.innerHTML = "";
-    var W = mmToPx(state.w + state.bleed * 2), H = mmToPx(state.h + state.bleed * 2);
-    var rects = getLayoutRects(state.layout, W, H, mmToPx(state.bleed), state.padPct);
-    for (var i = 0; i < count; i++) {
-      (function (idx) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "slot-pill" + (idx === state.activeSlot ? " active" : "");
-        btn.textContent = (rects[idx] ? rects[idx].label : "Slot " + (idx + 1)) + (state.slots[idx] && state.slots[idx].img ? " ✓" : "");
-        btn.addEventListener("click", function () {
-          state.activeSlot = idx;
-          document.getElementById("slotZoom").value = state.slots[idx].zoom;
-          document.getElementById("zoomVal").textContent = state.slots[idx].zoom;
-          renderSlotPills(count);
-          render(false);
-        });
-        bar.appendChild(btn);
-      })(i);
-    }
-  }
-
-  function applyShapePath(c, shape, x, y, w, h) {
-    c.beginPath();
-    if (shape === "circle") {
-      c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-    } else if (shape === "roundrect") {
-      var r = Math.min(w, h) * 0.12;
-      c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r);
-      c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r);
-    } else if (shape === "heart") {
-      var top = y + h * 0.28;
-      c.moveTo(x + w / 2, y + h * 0.96);
-      c.bezierCurveTo(x + w * 0.06, y + h * 0.68, x, y + h * 0.34, x + w * 0.25, y + h * 0.1);
-      c.bezierCurveTo(x + w * 0.42, y - h * 0.02, x + w / 2, y + h * 0.14, x + w / 2, top);
-      c.bezierCurveTo(x + w / 2, y + h * 0.14, x + w * 0.58, y - h * 0.02, x + w * 0.75, y + h * 0.1);
-      c.bezierCurveTo(x + w, y + h * 0.34, x + w * 0.94, y + h * 0.68, x + w / 2, y + h * 0.96);
-    } else if (shape === "arch") {
-      var rad = w / 2;
-      c.moveTo(x, y + h);
-      c.lineTo(x, y + Math.min(rad, h * 0.45));
-      c.quadraticCurveTo(x, y, x + w / 2, y);
-      c.quadraticCurveTo(x + w, y, x + w, y + Math.min(rad, h * 0.45));
-      c.lineTo(x + w, y + h);
-      c.closePath();
-    } else {
-      c.rect(x, y, w, h);
-    }
-  }
-
-  // Draw full-bleed background across ENTIRE space including spine and outer bleed
-  function drawFullBackground(c, W, H) {
-    if (state.bgStyle === "solid") {
-      c.fillStyle = state.bg1;
-      c.fillRect(0, 0, W, H);
-    } else if (state.bgStyle === "ombre") {
-      var g = c.createLinearGradient(0, 0, W, 0);
-      g.addColorStop(0, state.bg1); g.addColorStop(0.5, state.bg2); g.addColorStop(1, state.bg1);
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
-    } else if (state.bgStyle === "gradV") {
-      var gv = c.createLinearGradient(0, 0, 0, H);
-      gv.addColorStop(0, state.bg1); gv.addColorStop(1, state.bg2);
-      c.fillStyle = gv; c.fillRect(0, 0, W, H);
-    } else if (state.bgStyle === "radial") {
-      var gr = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.1, W / 2, H / 2, Math.max(W, H) * 0.65);
-      gr.addColorStop(0, state.bg2); gr.addColorStop(1, state.bg1);
-      c.fillStyle = gr; c.fillRect(0, 0, W, H);
-    } else if (state.bgStyle === "dots") {
-      c.fillStyle = state.bg1; c.fillRect(0, 0, W, H);
-      c.fillStyle = state.bg2;
-      var step = Math.max(36, Math.round(Math.min(W, H) / 10));
-      for (var y = step / 2; y < H; y += step) {
-        for (var x = step / 2; x < W; x += step) {
-          c.beginPath(); c.arc(x, y, step * 0.18, 0, Math.PI * 2); c.fill();
-        }
-      }
-    } else if (state.bgStyle === "stripes") {
-      c.fillStyle = state.bg1; c.fillRect(0, 0, W, H);
-      c.strokeStyle = state.bg2;
-      var sw = Math.max(30, Math.round(Math.min(W, H) / 14));
-      c.lineWidth = sw * 0.45;
-      for (var d = -H; d < W + H; d += sw) {
-        c.beginPath(); c.moveTo(d, 0); c.lineTo(d - H, H); c.stroke();
-      }
-    }
-    // Optional separate spine strip (OFF by default so chosen colour covers entire mug & spine seamlessly)
-    if (state.separateSpine) {
-      var spW = W * 0.16;
-      c.fillStyle = state.spineCol;
-      c.fillRect((W - spW) / 2, 0, spW, H);
-    }
-  }
-
-  function buildFilterString() {
-    var sat = 100 + Number(state.sat) + Math.round(Number(state.shd) * 0.25);
-    var con = 100 + Number(state.con) - Math.round(Number(state.shd) * 0.15);
-    var bri = 100 + Number(state.bri) + Math.round(Number(state.shd) * 0.45);
-    return "saturate(" + sat + "%) contrast(" + con + "%) brightness(" + bri + "%)";
-  }
-
-  function render(isExport) {
-    var totalWmm = state.w + state.bleed * 2;
-    var totalHmm = state.h + state.bleed * 2;
-    var W = mmToPx(totalWmm), H = mmToPx(totalHmm);
-    if (canvas.width !== W || canvas.height !== H) {
-      canvas.width = W; canvas.height = H;
-    }
-    var bleedPx = mmToPx(state.bleed), safePx = mmToPx(state.safe);
-    var rects = getLayoutRects(state.layout, W, H, bleedPx, state.padPct);
-    ensureSlots(rects.length);
-
-    ctx.save();
-    ctx.clearRect(0, 0, W, H);
-
-    if (state.mirror) {
-      ctx.translate(W, 0);
-      ctx.scale(-1, 1);
-    }
-
-    // 1. Full-space background covering bleed, sides AND centre spine
-    drawFullBackground(ctx, W, H);
-
-    // 2. Photo slots with per-slot shape masks & sublimation colour filter
-    var filterStr = buildFilterString();
-    rects.forEach(function (r, idx) {
-      var sl = state.slots[idx];
-      ctx.save();
-      applyShapePath(ctx, state.mask, r.x, r.y, r.w, r.h);
-      ctx.clip();
-      if (sl && sl.img) {
-        ctx.filter = filterStr;
-        var baseScale = Math.max(r.w / sl.img.width, r.h / sl.img.height);
-        var scale = baseScale * (sl.zoom / 100);
-        var dw = sl.img.width * scale, dh = sl.img.height * scale;
-        var dx = r.x + (r.w - dw) / 2 + sl.panX;
-        var dy = r.y + (r.h - dh) / 2 + sl.panY;
-        ctx.drawImage(sl.img, dx, dy, dw, dh);
-        ctx.filter = "none";
-      } else if (!isExport && state.guides) {
-        ctx.fillStyle = "rgba(15,23,42,0.14)";
-        ctx.fillRect(r.x, r.y, r.w, r.h);
-      }
-      ctx.restore();
-
-      if (state.borderPx > 0 && (sl && sl.img)) {
-        ctx.save();
-        applyShapePath(ctx, state.mask, r.x, r.y, r.w, r.h);
-        ctx.lineWidth = state.borderPx * 3;
-        ctx.strokeStyle = state.borderCol;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (!isExport && state.guides) {
-        ctx.save();
-        applyShapePath(ctx, state.mask, r.x, r.y, r.w, r.h);
-        ctx.lineWidth = idx === state.activeSlot ? 6 : 3;
-        ctx.setLineDash([14, 10]);
-        ctx.strokeStyle = idx === state.activeSlot ? "#0284c7" : "rgba(100,116,139,0.7)";
-        ctx.stroke();
-        ctx.setLineDash([]);
-        if (!sl || !sl.img) {
-          ctx.fillStyle = "rgba(15,23,42,0.75)";
-          ctx.font = "bold " + Math.max(24, Math.round(H * 0.032)) + "px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("+ " + r.label, r.x + r.w / 2, r.y + r.h / 2);
-        }
-        ctx.restore();
-      }
+  // Populate Grouped Blanks
+  function initPresets() {
+    presetSelect.innerHTML = "";
+    groups.forEach(function (g) {
+      var list = presets.filter(function (p) { return p.group === g.id; });
+      if (!list.length) return;
+      var og = document.createElement("optgroup");
+      og.label = g.icon + " " + g.name;
+      list.forEach(function (p) {
+        var opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.name + " (" + p.w + "×" + p.h + "mm)";
+        og.appendChild(opt);
+      });
+      presetSelect.appendChild(og);
     });
 
-    // 3. Draggable Text Layers
-    state.texts.forEach(function (t, idx) {
-      ctx.save();
-      ctx.translate(t.x * W, t.y * H);
-      ctx.rotate(((t.rot || 0) * Math.PI) / 180);
-      var pxSize = Math.round((t.size * 300) / 72);
-      ctx.font = "bold " + pxSize + "px " + t.font;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.lineWidth = Math.max(4, Math.round(pxSize * 0.12));
-      ctx.strokeStyle = t.stroke;
-      ctx.lineJoin = "round";
-      ctx.strokeText(t.str, 0, 0);
-      ctx.fillStyle = t.col;
-      ctx.fillText(t.str, 0, 0);
-      if (!isExport && state.guides && idx === state.activeText) {
-        var tw = ctx.measureText(t.str).width + 30;
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([10, 8]);
-        ctx.strokeRect(-tw / 2, -pxSize * 0.65, tw, pxSize * 1.3);
-      }
-      ctx.restore();
-    });
-
-    ctx.restore(); // end mirror transform so guide labels stay readable!
-
-    // 4. Non-printing Cut, Safe & Mug Position Overlay
-    if (!isExport) {
-      if (state.guides) {
-        // Cut line
-        ctx.save();
-        applyShapePath(ctx, state.shape, bleedPx, bleedPx, W - bleedPx * 2, H - bleedPx * 2);
-        ctx.strokeStyle = "rgba(239,68,68,0.9)";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([18, 12]);
-        ctx.stroke();
-
-        // Safe zone
-        var insetSafe = bleedPx + safePx;
-        applyShapePath(ctx, state.shape, insetSafe, insetSafe, W - insetSafe * 2, H - insetSafe * 2);
-        ctx.strokeStyle = "rgba(34,197,94,0.9)";
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      if (state.mugOverlay) {
-        ctx.save();
-        var ix = bleedPx, iw = W - bleedPx * 2;
-        var leftC = ix + iw * 0.23, midC = W / 2, rightC = ix + iw * 0.77;
-        ctx.strokeStyle = "rgba(245,158,11,0.9)";
-        ctx.fillStyle = "rgba(15,23,42,0.82)";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([12, 10]);
-        // Centre spine boundaries
-        ctx.beginPath();
-        ctx.moveTo(W * 0.42, 0); ctx.lineTo(W * 0.42, H);
-        ctx.moveTo(W * 0.58, 0); ctx.lineTo(W * 0.58, H);
-        ctx.moveTo(midC, 0); ctx.lineTo(midC, H);
-        ctx.stroke();
-        // Side crosshairs
-        [leftC, rightC].forEach(function (cx) {
-          ctx.beginPath();
-          ctx.moveTo(cx - 45, H / 2); ctx.lineTo(cx + 45, H / 2);
-          ctx.moveTo(cx, H / 2 - 45); ctx.lineTo(cx, H / 2 + 45);
-          ctx.stroke();
-        });
-        ctx.setLineDash([]);
-        ctx.font = "bold " + Math.max(22, Math.round(H * 0.028)) + "px sans-serif";
-        ctx.textAlign = "center";
-        var lblL = state.mirror ? "RIGHT MUG SIDE (Mirrored)" : "LEFT MUG SIDE";
-        var lblR = state.mirror ? "LEFT MUG SIDE (Mirrored)" : "RIGHT MUG SIDE";
-        [ [leftC, lblL], [midC, "CENTRE SPINE"], [rightC, lblR] ].forEach(function (pair) {
-          var tw = ctx.measureText(pair[1]).width + 24;
-          ctx.fillStyle = "rgba(15,23,42,0.8)";
-          ctx.fillRect(pair[0] - tw / 2, bleedPx + 12, tw, 38);
-          ctx.fillStyle = "#fbbf24";
-          ctx.fillText(pair[1], pair[0], bleedPx + 39);
-        });
-        ctx.restore();
-      }
-    }
-
-    document.getElementById("pxReadout").textContent =
-      "Total Print w/ Bleed: " + totalWmm + " × " + totalHmm + " mm (" + W + " × " + H + " px @ 300 DPI)";
+    var params = new URLSearchParams(window.location.search);
+    var pid = params.get("blank");
+    var found = presets.find(function (p) { return p.id === pid; }) || presets[0];
+    if (found) applyPreset(found.id);
   }
 
   function applyPreset(id) {
     var p = presets.find(function (x) { return x.id === id; }) || presets[0];
-    state.presetId = p.id;
+    state.preset = p;
     presetSelect.value = p.id;
-    state.w = p.w; state.h = p.h; state.bleed = p.bleed; state.safe = p.safe;
-    state.mirror = p.mirror; state.mugOverlay = !!p.mug; state.shape = p.shape || "rect";
-    if (p.mug && state.layout === "1-full") state.layout = "2-spine";
-    if (!p.mug && (state.layout === "2-spine" || state.layout === "8-mug")) state.layout = "1-full";
-
-    document.getElementById("wMm").value = state.w;
-    document.getElementById("hMm").value = state.h;
-    document.getElementById("bleedMm").value = state.bleed;
-    document.getElementById("safeMm").value = state.safe;
-    document.getElementById("blankShape").value = state.shape;
-    document.getElementById("mirrorChk").checked = state.mirror;
-    document.getElementById("mugOverlayChk").checked = state.mugOverlay;
-    document.getElementById("layoutMode").value = state.layout;
-    document.getElementById("activeBlankHeading").textContent = p.name;
-    document.getElementById("activeDimSub").textContent =
-      p.w + " × " + p.h + " mm Blank (+" + p.bleed + "mm Bleed) • " + (p.mirror ? "Auto-Mirror ON" : "Mirror OFF");
-
+    wInput.value = p.w;
+    hInput.value = p.h;
+    bleedInput.value = p.bleed;
+    safeInput.value = p.safe;
+    mirrorCheck.checked = !!p.mirror;
+    mugOverlayCheck.checked = !!p.mug;
+    document.getElementById("activeBlankSub").textContent = p.name + " — " + p.w + "×" + p.h + "mm (+" + p.bleed + "mm bleed)";
+    applyProfile(p.profile || "neutral");
     document.getElementById("pressInfoBox").innerHTML =
       "<strong>" + p.name + "</strong><br>" +
-      "Temp: <strong>" + p.temp + "</strong> • Time: <strong>" + p.time + "</strong> • Pressure: <strong>" + p.press + "</strong><br>" +
-      "Mirror: <strong>" + (p.mirror ? "YES" : "NO") + "</strong><br>" +
-      "<span style='color:#cbd5e1;'>Tip: " + p.tip + "</span>";
-
-    applyColorProfile(p.profile || "neutral");
-    render(false);
+      "Temp: <b>" + p.temp + "</b> | Time: <b>" + p.time + "</b> | Pressure: <b>" + p.press + "</b><br>" +
+      "Mirror Rule: <b>" + (p.mirror ? "MIRROR ON" : "DO NOT MIRROR") + "</b><br>" +
+      "<span style='color:#94a3b8'>" + p.tip + "</span>";
+    syncSlotsUI();
+    render();
   }
 
-  function applyColorProfile(prof) {
-    document.getElementById("colorProfile").value = prof;
-    var map = {
-      neutral: { sat: 0, shd: 0, con: 0, bri: 0 },
-      glass: { sat: 26, shd: 24, con: 14, bri: 4 },
-      mug: { sat: 18, shd: 10, con: 10, bri: 2 },
-      slate: { sat: 22, shd: 18, con: 18, bri: 5 },
-      fabric: { sat: 24, shd: 8, con: 12, bri: 3 }
-    };
-    var v = map[prof] || map.neutral;
-    state.sat = v.sat; state.shd = v.shd; state.con = v.con; state.bri = v.bri;
-    ["sat", "shd", "con", "bri"].forEach(function (k) {
-      document.getElementById(k + "R").value = state[k];
-      document.getElementById(k + "V").textContent = state[k];
+  function applyProfile(key) {
+    var pr = PROFILES[key] || PROFILES.neutral;
+    cSat.value = pr.sat; cCon.value = pr.con; cBri.value = pr.bri; cSha.value = pr.sha; cWarm.value = pr.warm;
+    Array.prototype.forEach.call(document.querySelectorAll("#profileBtns .pill-btn"), function (b) {
+      b.classList.toggle("active", b.getAttribute("data-profile") === key);
     });
   }
 
-  // Page 1 / Page 2 switching
-  function setPage(n) {
-    document.getElementById("page1Panel").classList.toggle("hidden", n !== 1);
-    document.getElementById("page2Panel").classList.toggle("hidden", n !== 2);
-    document.getElementById("tabPage1").classList.toggle("active", n === 1);
-    document.getElementById("tabPage2").classList.toggle("active", n === 2);
+  // Compute Slot Boxes in Pixels (Inside Cut Box or Full Bleed)
+  function getSlotRects(W, H, bleedPx) {
+    var mode = layoutSelect.value;
+    var pad = Number(slotInsetRange.value) * MM_TO_PX;
+    var cx = bleedPx, cy = bleedPx, cw = W - bleedPx * 2, ch = H - bleedPx * 2;
+    if (mode === "1-full") {
+      return [{ x: 0, y: 0, w: W, h: H, label: "Slot 1: Full Wrap" }];
+    }
+    if (mode === "1-inset") {
+      var p1 = Math.max(pad, 4 * MM_TO_PX);
+      return [{ x: cx + p1, y: cy + p1, w: cw - p1 * 2, h: ch - p1 * 2, label: "Slot 1: Framed Photo" }];
+    }
+    if (mode === "1-left") {
+      return [{ x: cx + pad, y: cy + pad, w: cw * 0.44 - pad * 1.5, h: ch - pad * 2, label: "Slot 1: Left Mug Side" }];
+    }
+    if (mode === "1-right") {
+      return [{ x: cx + cw * 0.56 + pad * 0.5, y: cy + pad, w: cw * 0.44 - pad * 1.5, h: ch - pad * 2, label: "Slot 1: Right Mug Side" }];
+    }
+    if (mode === "2-sides") {
+      var sw2 = (cw - pad * 3) / 2;
+      return [
+        { x: cx + pad, y: cy + pad, w: sw2, h: ch - pad * 2, label: "Slot 1: Left Side" },
+        { x: cx + pad * 2 + sw2, y: cy + pad, w: sw2, h: ch - pad * 2, label: "Slot 2: Right Side" }
+      ];
+    }
+    if (mode === "2-spine") {
+      var spineW = Math.max(cw * 0.16, 26 * MM_TO_PX);
+      var sideW = (cw - spineW - pad * 4) / 2;
+      return [
+        { x: cx + pad, y: cy + pad, w: sideW, h: ch - pad * 2, label: "Slot 1: Left Mug Side" },
+        { x: cx + cw - pad - sideW, y: cy + pad, w: sideW, h: ch - pad * 2, label: "Slot 2: Right Mug Side" }
+      ];
+    }
+    if (mode === "3-wrap") {
+      var w3 = (cw - pad * 4) / 3;
+      return [0, 1, 2].map(function (i) {
+        return { x: cx + pad + i * (w3 + pad), y: cy + pad, w: w3, h: ch - pad * 2, label: "Slot " + (i + 1) + (i === 0 ? ": Left" : i === 1 ? ": Centre/Spine" : ": Right") };
+      });
+    }
+    if (mode === "2x2-grid") {
+      var gw = (cw - pad * 3) / 2, gh = (ch - pad * 3) / 2;
+      return [
+        { x: cx + pad, y: cy + pad, w: gw, h: gh, label: "Slot 1: Top Left" },
+        { x: cx + pad * 2 + gw, y: cy + pad, w: gw, h: gh, label: "Slot 2: Top Right" },
+        { x: cx + pad, y: cy + pad * 2 + gh, w: gw, h: gh, label: "Slot 3: Bottom Left" },
+        { x: cx + pad * 2 + gw, y: cy + pad * 2 + gh, w: gw, h: gh, label: "Slot 4: Bottom Right" }
+      ];
+    }
+    if (mode === "4-row") {
+      var sq = Math.min((cw - pad * 5) / 4, ch - pad * 2);
+      var startX = cx + (cw - (sq * 4 + pad * 3)) / 2;
+      var startY = cy + (ch - sq) / 2;
+      return [0, 1, 2, 3].map(function (i) {
+        return { x: startX + i * (sq + pad), y: startY, w: sq, h: sq, label: "Square " + (i + 1) };
+      });
+    }
+    if (mode === "4-sq-center") {
+      var s2 = Math.min((cw - pad * 3) / 2, (ch - pad * 3) / 2);
+      var sx = cx + (cw - (s2 * 2 + pad)) / 2;
+      var sy = cy + (ch - (s2 * 2 + pad)) / 2;
+      return [
+        { x: sx, y: sy, w: s2, h: s2, label: "Square 1: Top Left" },
+        { x: sx + s2 + pad, y: sy, w: s2, h: s2, label: "Square 2: Top Right" },
+        { x: sx, y: sy + s2 + pad, w: s2, h: s2, label: "Square 3: Bottom Left" },
+        { x: sx + s2 + pad, y: sy + s2 + pad, w: s2, h: s2, label: "Square 4: Bottom Right" }
+      ];
+    }
+    if (mode === "8-mug") {
+      var out = [];
+      var centers = [cx + cw * 0.24, cx + cw * 0.76];
+      var cell = Math.min((cw * 0.42 - pad * 2) / 2, (ch - pad * 3) / 2);
+      centers.forEach(function (mc, side) {
+        var bx = mc - (cell * 2 + pad) / 2;
+        var by = cy + (ch - (cell * 2 + pad)) / 2;
+        for (var r = 0; r < 2; r++) {
+          for (var c = 0; c < 2; c++) {
+            out.push({ x: bx + c * (cell + pad), y: by + r * (cell + pad), w: cell, h: cell, label: (side === 0 ? "Left " : "Right ") + "Sq " + (r * 2 + c + 1) });
+          }
+        }
+      });
+      return out;
+    }
+    return [{ x: 0, y: 0, w: W, h: H, label: "Slot 1" }];
   }
-  document.getElementById("tabPage1").onclick = function () { setPage(1); };
-  document.getElementById("tabPage2").onclick = function () { setPage(2); };
-  document.getElementById("goPage2Btn").onclick = function () { setPage(2); };
-  document.getElementById("backPage1Btn").onclick = function () { setPage(1); };
-  document.getElementById("quickGroupSwitchBtn").onclick = function () { setPage(1); presetSelect.focus(); };
 
-  // Bindings
-  presetSelect.onchange = function () { applyPreset(this.value); };
-  ["wMm", "hMm", "bleedMm", "safeMm"].forEach(function (id) {
-    document.getElementById(id).oninput = function () {
-      state.w = Math.max(10, Number(document.getElementById("wMm").value) || 100);
-      state.h = Math.max(10, Number(document.getElementById("hMm").value) || 100);
-      state.bleed = Math.max(0, Number(document.getElementById("bleedMm").value) || 0);
-      state.safe = Math.max(0, Number(document.getElementById("safeMm").value) || 0);
-      render(false);
-    };
+  function syncSlotsUI() {
+    var rects = getSlotRects(1000, 500, 20);
+    slotSelect.innerHTML = "";
+    rects.forEach(function (r, idx) {
+      ensureSlot(idx);
+      var opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = r.label + (state.slots[idx].img ? " ✓" : " (Empty)");
+      slotSelect.appendChild(opt);
+    });
+    if (state.activeSlot >= rects.length) state.activeSlot = 0;
+    slotSelect.value = state.activeSlot;
+    loadSlotControls();
+  }
+
+  function loadSlotControls() {
+    var s = ensureSlot(state.activeSlot);
+    slotMask.value = s.mask;
+    slotZoom.value = s.zoom;
+    slotRot.value = s.rot;
+    slotBorderW.value = s.bw;
+    slotBorderCol.value = s.bc;
+  }
+
+  // Draw Full-Space Background (Covers Whole Wrap, Bleed & Centre Spine!)
+  function drawFullBackground(g, W, H) {
+    var style = bgStyleSelect.value;
+    var c1 = bgColor1.value;
+    var c2 = bgColor2.value;
+    g.save();
+    if (style === "gradient") {
+      var grad = g.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, W, H);
+    } else if (style === "vignette") {
+      var rg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.12, W / 2, H / 2, Math.max(W, H) * 0.7);
+      rg.addColorStop(0, "#ffffff");
+      rg.addColorStop(1, c1);
+      g.fillStyle = rg;
+      g.fillRect(0, 0, W, H);
+    } else {
+      g.fillStyle = c1;
+      g.fillRect(0, 0, W, H);
+    }
+
+    if (style === "dots") {
+      var step = Math.round(8 * MM_TO_PX);
+      var rad = Math.round(1.6 * MM_TO_PX);
+      g.fillStyle = c2;
+      for (var y = step / 2; y < H + step; y += step) {
+        var rowOff = (Math.round(y / step) % 2) * (step / 2);
+        for (var x = step / 2 - rowOff; x < W + step; x += step) {
+          g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+        }
+      }
+    } else if (style === "stripes") {
+      var sw = Math.round(6 * MM_TO_PX);
+      g.fillStyle = c2;
+      g.translate(W / 2, H / 2);
+      g.rotate(-Math.PI / 4);
+      var diag = Math.hypot(W, H);
+      for (var sx = -diag; sx < diag; sx += sw * 2) {
+        g.fillRect(sx, -diag, sw, diag * 2);
+      }
+    }
+    g.restore();
+  }
+
+  function traceMaskPath(g, r, mask) {
+    var x = r.x, y = r.y, w = r.w, h = r.h;
+    g.beginPath();
+    if (mask === "circle") {
+      g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    } else if (mask === "round") {
+      var cr = Math.min(w, h) * 0.12;
+      g.moveTo(x + cr, y);
+      g.arcTo(x + w, y, x + w, y + h, cr);
+      g.arcTo(x + w, y + h, x, y + h, cr);
+      g.arcTo(x, y + h, x, y, cr);
+      g.arcTo(x, y, x + w, y, cr);
+      g.closePath();
+    } else if (mask === "arch") {
+      var ar = w / 2;
+      var topCy = y + Math.min(ar, h * 0.45);
+      g.moveTo(x, y + h);
+      g.lineTo(x, topCy);
+      g.ellipse(x + w / 2, topCy, w / 2, topCy - y, 0, Math.PI, 0, false);
+      g.lineTo(x + w, y + h);
+      g.closePath();
+    } else if (mask === "heart") {
+      var topY = y + h * 0.28;
+      g.moveTo(x + w / 2, y + h * 0.96);
+      g.bezierCurveTo(x + w * 0.05, y + h * 0.68, x, y + h * 0.36, x, topY);
+      g.bezierCurveTo(x, y + h * 0.04, x + w * 0.36, y + h * 0.02, x + w / 2, y + h * 0.24);
+      g.bezierCurveTo(x + w * 0.64, y + h * 0.02, x + w, y + h * 0.04, x + w, topY);
+      g.bezierCurveTo(x + w, y + h * 0.36, x + w * 0.95, y + h * 0.68, x + w / 2, y + h * 0.96);
+      g.closePath();
+    } else {
+      g.rect(x, y, w, h);
+    }
+  }
+
+  function renderToCanvas(targetCanvas, includeGuides, forceMirror) {
+    var wMm = Math.max(20, Number(wInput.value) || 210);
+    var hMm = Math.max(20, Number(hInput.value) || 95);
+    var bleedMm = Math.max(0, Number(bleedInput.value) || 0);
+    var safeMm = Math.max(0, Number(safeInput.value) || 0);
+
+    var totalWMm = wMm + bleedMm * 2;
+    var totalHMm = hMm + bleedMm * 2;
+    var W = Math.round(totalWMm * MM_TO_PX);
+    var H = Math.round(totalHMm * MM_TO_PX);
+    var bleedPx = bleedMm * MM_TO_PX;
+    var safePx = (bleedMm + safeMm) * MM_TO_PX;
+
+    if (targetCanvas.width !== W || targetCanvas.height !== H) {
+      targetCanvas.width = W;
+      targetCanvas.height = H;
+    }
+    var g = targetCanvas.getContext("2d");
+    g.save();
+    g.clearRect(0, 0, W, H);
+
+    if (forceMirror) {
+      g.translate(W, 0);
+      g.scale(-1, 1);
+    }
+
+    // 1. Full-Bleed & Full-Spine Background
+    drawFullBackground(g, W, H);
+
+    // 2. Photo Collage Slots + Colour Booster
+    var rects = getSlotRects(W, H, bleedPx);
+    var sat = Number(cSat.value), con = Number(cCon.value), bri = Number(cBri.value);
+    var sha = Number(cSha.value), warm = Number(cWarm.value);
+    var filterStr = "saturate(" + sat + "%) contrast(" + con + "%) brightness(" + (bri + sha * 0.25) + "%)";
+
+    rects.forEach(function (r, idx) {
+      var s = ensureSlot(idx);
+      if (!s.img) return;
+      g.save();
+      traceMaskPath(g, r, s.mask);
+      g.clip();
+      g.filter = filterStr;
+
+      var baseScale = Math.max(r.w / s.img.width, r.h / s.img.height);
+      var sc = baseScale * (s.zoom / 100);
+      g.translate(r.x + r.w / 2 + s.panX, r.y + r.h / 2 + s.panY);
+      g.rotate((s.rot * Math.PI) / 180);
+      g.drawImage(s.img, (-s.img.width * sc) / 2, (-s.img.height * sc) / 2, s.img.width * sc, s.img.height * sc);
+      g.filter = "none";
+
+      if (sha > 0) {
+        g.globalCompositeOperation = "screen";
+        g.fillStyle = "rgba(40,40,40," + (sha / 180).toFixed(3) + ")";
+        g.fillRect(-W, -H, W * 2, H * 2);
+      }
+      if (warm !== 0) {
+        g.globalCompositeOperation = "soft-light";
+        g.fillStyle = warm > 0 ? "rgba(255,160,60," + (warm / 130).toFixed(3) + ")" : "rgba(70,150,255," + (-warm / 130).toFixed(3) + ")";
+        g.fillRect(-W, -H, W * 2, H * 2);
+      }
+      g.restore();
+
+      if (s.bw > 0) {
+        g.save();
+        traceMaskPath(g, r, s.mask);
+        g.lineWidth = s.bw * (MM_TO_PX * 0.25);
+        g.strokeStyle = s.bc;
+        g.stroke();
+        g.restore();
+      }
+    });
+
+    // 3. Optional Centre Spine Text (over full background colour)
+    var sp = (spineText.value || "").trim();
+    if (sp) {
+      g.save();
+      g.font = "bold " + Math.round(16 * (DPI / 72)) + "px " + document.getElementById("txtFont").value;
+      g.fillStyle = document.getElementById("txtColor").value;
+      g.strokeStyle = document.getElementById("txtStrokeCol").value;
+      g.lineWidth = Number(document.getElementById("txtStrokeW").value) * 3;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.translate(W / 2, H / 2);
+      g.rotate(-Math.PI / 2);
+      if (g.lineWidth > 0) g.strokeText(sp, 0, 0);
+      g.fillText(sp, 0, 0);
+      g.restore();
+    }
+
+    // 4. Draggable Text Layers
+    state.texts.forEach(function (t, ti) {
+      g.save();
+      var pxSize = Math.round(t.size * (DPI / 72));
+      g.font = "bold " + pxSize + "px " + t.font;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      var tx = t.x * W, ty = t.y * H;
+      if (t.sw > 0) {
+        g.lineJoin = "round";
+        g.lineWidth = t.sw * 3;
+        g.strokeStyle = t.sc;
+        g.strokeText(t.text, tx, ty);
+      }
+      g.fillStyle = t.color;
+      g.fillText(t.text, tx, ty);
+
+      if (includeGuides && ti === state.activeText) {
+        var mw = g.measureText(t.text).width + 36;
+        g.strokeStyle = "#38bdf8";
+        g.lineWidth = 5;
+        g.setLineDash([12, 8]);
+        g.strokeRect(tx - mw / 2, ty - pxSize * 0.65, mw, pxSize * 1.3);
+      }
+      g.restore();
+    });
+
+    // 5. Visual Guides & Mug Position Overlay (Never Exported!)
+    if (includeGuides) {
+      if (mugOverlayCheck.checked) {
+        rects.forEach(function (r, idx) {
+          var s = ensureSlot(idx);
+          g.save();
+          traceMaskPath(g, r, s.mask);
+          g.strokeStyle = idx === state.activeSlot ? "#38bdf8" : "rgba(56,189,248,0.55)";
+          g.lineWidth = idx === state.activeSlot ? 7 : 4;
+          g.setLineDash([16, 10]);
+          g.stroke();
+          if (!s.img) {
+            g.fillStyle = "rgba(15,23,42,0.55)";
+            g.fillRect(r.x + r.w / 2 - 170, r.y + r.h / 2 - 36, 340, 72);
+            g.fillStyle = "#f8fafc";
+            g.font = "bold 30px sans-serif";
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.fillText(r.label, r.x + r.w / 2, r.y + r.h / 2);
+          }
+          g.restore();
+        });
+
+        // Mug Left / Centre Spine / Right Zone Markers
+        var cw = W - bleedPx * 2;
+        var zones = [
+          { x: bleedPx + cw * 0.24, lbl: "LEFT MUG SIDE" },
+          { x: W / 2, lbl: "CENTRE SPINE" },
+          { x: bleedPx + cw * 0.76, lbl: "RIGHT MUG SIDE" }
+        ];
+        zones.forEach(function (z, zi) {
+          g.save();
+          g.strokeStyle = zi === 1 ? "rgba(250,204,21,0.85)" : "rgba(56,189,248,0.65)";
+          g.lineWidth = 4;
+          g.setLineDash([14, 10]);
+          g.beginPath(); g.moveTo(z.x, bleedPx); g.lineTo(z.x, H - bleedPx); g.stroke();
+          g.setLineDash([]);
+          g.fillStyle = "rgba(15,23,42,0.78)";
+          g.fillRect(z.x - 135, bleedPx + 14, 270, 42);
+          g.fillStyle = zi === 1 ? "#fde047" : "#7dd3fc";
+          g.font = "bold 24px sans-serif";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(z.lbl, z.x, bleedPx + 35);
+          g.restore();
+        });
+      }
+
+      if (guideCheck.checked) {
+        if (bleedPx > 0) {
+          g.save();
+          g.fillStyle = "rgba(239,68,68,0.18)";
+          g.fillRect(0, 0, W, bleedPx);
+          g.fillRect(0, H - bleedPx, W, bleedPx);
+          g.fillRect(0, bleedPx, bleedPx, H - bleedPx * 2);
+          g.fillRect(W - bleedPx, bleedPx, bleedPx, H - bleedPx * 2);
+          g.strokeStyle = "#ffffff";
+          g.lineWidth = 4;
+          g.setLineDash([18, 12]);
+          g.strokeRect(bleedPx, bleedPx, W - bleedPx * 2, H - bleedPx * 2);
+          g.restore();
+        }
+        var shape = state.preset ? state.preset.shape : "rect";
+        g.save();
+        g.strokeStyle = "#22c55e";
+        g.lineWidth = 4;
+        g.setLineDash([14, 10]);
+        traceMaskPath(g, { x: safePx, y: safePx, w: W - safePx * 2, h: H - safePx * 2 }, shape === "rect" ? "rect" : shape);
+        g.stroke();
+        g.restore();
+      }
+    }
+    g.restore();
+
+    if (targetCanvas === canvas) {
+      document.getElementById("canvasMeta").textContent =
+        "Full Print Size w/ Bleed: " + totalWMm.toFixed(0) + " × " + totalHMm.toFixed(0) + " mm (" +
+        W + " × " + H + " px @ 300 DPI) | Export Mirror: " + (mirrorCheck.checked ? "ON" : "OFF");
+    }
+  }
+
+  function render() {
+    renderToCanvas(canvas, true, liveFlipCheck.checked);
+  }
+
+  // Canvas Mouse Dragging (Text Layers & Photo Slots)
+  function toCanvasCoords(e) {
+    var rect = canvas.getBoundingClientRect();
+    var x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    var y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    if (liveFlipCheck.checked) x = canvas.width - x;
+    return { x: x, y: y };
+  }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    var pt = toCanvasCoords(e);
+    canvas.setPointerCapture(e.pointerId);
+
+    // Check Text Hit First (Top-most first)
+    for (var ti = state.texts.length - 1; ti >= 0; ti--) {
+      var t = state.texts[ti];
+      var pxSize = Math.round(t.size * (DPI / 72));
+      ctx.font = "bold " + pxSize + "px " + t.font;
+      var tw = Math.max(120, ctx.measureText(t.text).width + 40);
+      var tx = t.x * canvas.width, ty = t.y * canvas.height;
+      if (Math.abs(pt.x - tx) <= tw / 2 && Math.abs(pt.y - ty) <= pxSize * 0.7) {
+        state.activeText = ti;
+        syncTextUI();
+        state.drag = { type: "text", idx: ti, startX: pt.x, startY: pt.y, origX: t.x, origY: t.y };
+        render();
+        return;
+      }
+    }
+
+    // Check Photo Slot Hit
+    var bleedPx = (Number(bleedInput.value) || 0) * MM_TO_PX;
+    var rects = getSlotRects(canvas.width, canvas.height, bleedPx);
+    for (var si = rects.length - 1; si >= 0; si--) {
+      var r = rects[si];
+      if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+        state.activeSlot = si;
+        slotSelect.value = si;
+        loadSlotControls();
+        var s = ensureSlot(si);
+        state.drag = { type: "slot", idx: si, startX: pt.x, startY: pt.y, origX: s.panX, origY: s.panY };
+        render();
+        return;
+      }
+    }
   });
-  document.getElementById("blankShape").onchange = function () { state.shape = this.value; render(false); };
-  document.getElementById("mirrorChk").onchange = function () { state.mirror = this.checked; render(false); };
-  document.getElementById("guidesChk").onchange = function () { state.guides = this.checked; render(false); };
-  document.getElementById("mugOverlayChk").onchange = function () { state.mugOverlay = this.checked; render(false); };
 
-  document.getElementById("bgCol1").oninput = function () { state.bg1 = this.value; render(false); };
-  document.getElementById("bgCol2").oninput = function () { state.bg2 = this.value; render(false); };
-  document.getElementById("bgStyle").onchange = function () { state.bgStyle = this.value; render(false); };
-  document.getElementById("separateSpineChk").onchange = function () {
-    state.separateSpine = this.checked;
-    document.getElementById("spineColorWrap").classList.toggle("hidden", !this.checked);
-    render(false);
-  };
-  document.getElementById("spineCol").oninput = function () { state.spineCol = this.value; render(false); };
+  canvas.addEventListener("pointermove", function (e) {
+    if (!state.drag) return;
+    var pt = toCanvasCoords(e);
+    var dx = pt.x - state.drag.startX;
+    var dy = pt.y - state.drag.startY;
+    if (state.drag.type === "text") {
+      var t = state.texts[state.drag.idx];
+      t.x = Math.max(0.02, Math.min(0.98, state.drag.origX + dx / canvas.width));
+      t.y = Math.max(0.04, Math.min(0.96, state.drag.origY + dy / canvas.height));
+    } else if (state.drag.type === "slot") {
+      var s = ensureSlot(state.drag.idx);
+      s.panX = state.drag.origX + dx;
+      s.panY = state.drag.origY + dy;
+    }
+    render();
+  });
 
-  document.getElementById("layoutMode").onchange = function () { state.layout = this.value; render(false); };
-  document.getElementById("slotMask").onchange = function () { state.mask = this.value; render(false); };
-  document.getElementById("slotPad").oninput = function () { state.padPct = Number(this.value) || 0; render(false); };
-  document.getElementById("slotZoom").oninput = function () {
-    var sl = state.slots[state.activeSlot];
-    if (sl) { sl.zoom = Number(this.value); document.getElementById("zoomVal").textContent = sl.zoom; render(false); }
-  };
-  document.getElementById("slotBorder").oninput = function () {
-    state.borderPx = Number(this.value);
-    document.getElementById("borderVal").textContent = state.borderPx;
-    render(false);
-  };
-  document.getElementById("slotBorderCol").oninput = function () { state.borderCol = this.value; render(false); };
+  window.addEventListener("pointerup", function () { state.drag = null; });
 
-  document.getElementById("photoInput").onchange = function (e) {
-    var files = Array.from(e.target.files || []);
-    files.forEach(function (file, i) {
-      var targetIdx = (state.activeSlot + i) % state.slots.length;
+  // Upload Photos
+  document.getElementById("photoInput").addEventListener("change", function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []);
+    if (!files.length) return;
+    var rects = getSlotRects(canvas.width || 1000, canvas.height || 500, 20);
+    files.forEach(function (file, idx) {
       var reader = new FileReader();
       reader.onload = function (ev) {
         var im = new Image();
         im.onload = function () {
-          state.slots[targetIdx] = { img: im, panX: 0, panY: 0, zoom: 100 };
-          renderSlotPills(state.slots.length);
-          render(false);
+          var targetIdx = files.length === 1 ? state.activeSlot : Math.min(idx, Math.max(rects.length - 1, idx));
+          var sl = ensureSlot(targetIdx);
+          sl.img = im; sl.panX = 0; sl.panY = 0; sl.zoom = 100;
+          syncSlotsUI();
+          render();
         };
         im.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     });
     e.target.value = "";
-  };
-  document.getElementById("clearSlotBtn").onclick = function () {
-    if (state.slots[state.activeSlot]) {
-      state.slots[state.activeSlot] = { img: null, panX: 0, panY: 0, zoom: 100 };
-      renderSlotPills(state.slots.length);
-      render(false);
-    }
-  };
+  });
+
+  document.getElementById("clearPhotosBtn").addEventListener("click", function () {
+    state.slots.forEach(function (s) { s.img = null; s.panX = 0; s.panY = 0; });
+    syncSlotsUI();
+    render();
+  });
 
   // Draggable Text Controls
   function syncTextUI() {
-    var box = document.getElementById("textControls");
-    if (state.activeText < 0 || !state.texts[state.activeText]) { box.classList.add("hidden"); return; }
-    box.classList.remove("hidden");
-    var t = state.texts[state.activeText];
-    document.getElementById("editTextStr").value = t.str;
-    document.getElementById("textFont").value = t.font;
-    document.getElementById("textSize").value = t.size;
-    document.getElementById("textRot").value = t.rot || 0;
-    document.getElementById("textCol").value = t.col;
-    document.getElementById("textStroke").value = t.stroke;
+    var list = document.getElementById("textList");
+    list.innerHTML = "";
+    state.texts.forEach(function (t, i) {
+      var row = document.createElement("div");
+      row.className = "text-chip" + (i === state.activeText ? " active" : "");
+      row.innerHTML = "<span>" + t.text + "</span><button type='button' data-del='" + i + "' style='background:none;border:0;color:#f87171;cursor:pointer;font-weight:700'>✕</button>";
+      row.addEventListener("click", function (ev) {
+        if (ev.target.hasAttribute("data-del")) {
+          state.texts.splice(i, 1);
+          state.activeText = state.texts.length - 1;
+        } else {
+          state.activeText = i;
+          document.getElementById("txtFont").value = t.font;
+          document.getElementById("txtSize").value = t.size;
+          document.getElementById("txtColor").value = t.color;
+          document.getElementById("txtStrokeCol").value = t.sc;
+          document.getElementById("txtStrokeW").value = t.sw;
+        }
+        syncTextUI();
+        render();
+      });
+      list.appendChild(row);
+    });
   }
-  document.getElementById("addTextBtn").onclick = function () {
-    var s = document.getElementById("newTextStr").value.trim() || "Your Text";
-    state.texts.push({ str: s, x: 0.5, y: 0.5, size: 26, font: "Georgia, serif", col: "#111827", stroke: "#ffffff", rot: 0 });
+
+  document.getElementById("addTextBtn").addEventListener("click", function () {
+    var inp = document.getElementById("newTextInput");
+    var val = (inp.value || "").trim() || "Custom Text";
+    state.texts.push({
+      text: val, x: 0.5, y: 0.5,
+      font: document.getElementById("txtFont").value,
+      size: Number(document.getElementById("txtSize").value),
+      color: document.getElementById("txtColor").value,
+      sc: document.getElementById("txtStrokeCol").value,
+      sw: Number(document.getElementById("txtStrokeW").value)
+    });
     state.activeText = state.texts.length - 1;
-    document.getElementById("newTextStr").value = "";
-    syncTextUI(); render(false);
-  };
-  document.getElementById("snapTextLeft").onclick = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].x = 0.23; render(false); }
-  };
-  document.getElementById("snapTextSpine").onclick = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].x = 0.5; render(false); }
-  };
-  document.getElementById("snapTextRight").onclick = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].x = 0.77; render(false); }
-  };
-  document.getElementById("editTextStr").oninput = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].str = this.value; render(false); }
-  };
-  document.getElementById("textFont").onchange = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].font = this.value; render(false); }
-  };
-  document.getElementById("textSize").oninput = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].size = Number(this.value) || 24; render(false); }
-  };
-  document.getElementById("textRot").oninput = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].rot = Number(this.value) || 0; render(false); }
-  };
-  document.getElementById("textCol").oninput = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].col = this.value; render(false); }
-  };
-  document.getElementById("textStroke").oninput = function () {
-    if (state.activeText >= 0) { state.texts[state.activeText].stroke = this.value; render(false); }
-  };
-  document.getElementById("delTextBtn").onclick = function () {
-    if (state.activeText >= 0) { state.texts.splice(state.activeText, 1); state.activeText = state.texts.length - 1; syncTextUI(); render(false); }
-  };
+    inp.value = "";
+    syncTextUI();
+    render();
+  });
 
-  // Mouse Dragging for Text & Slot Photos (handles Mirror Mode seamlessly)
-  var drag = null;
-  function getCanvasCoords(e) {
-    var rect = canvas.getBoundingClientRect();
-    var cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
-    var cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
-    if (state.mirror) cx = canvas.width - cx;
-    return { x: cx, y: cy, rawX: e.clientX, rawY: e.clientY, scale: canvas.width / rect.width };
+  ["txtFont", "txtSize", "txtColor", "txtStrokeCol", "txtStrokeW"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function () {
+      if (state.activeText < 0 || !state.texts[state.activeText]) return;
+      var t = state.texts[state.activeText];
+      t.font = document.getElementById("txtFont").value;
+      t.size = Number(document.getElementById("txtSize").value);
+      t.color = document.getElementById("txtColor").value;
+      t.sc = document.getElementById("txtStrokeCol").value;
+      t.sw = Number(document.getElementById("txtStrokeW").value);
+      render();
+    });
+  });
+
+  // Wire Slot & Page Controls
+  presetSelect.addEventListener("change", function () { applyPreset(presetSelect.value); });
+  layoutSelect.addEventListener("change", function () { syncSlotsUI(); render(); });
+  slotSelect.addEventListener("change", function () { state.activeSlot = Number(slotSelect.value); loadSlotControls(); render(); });
+
+  [slotMask, slotZoom, slotRot, slotBorderW, slotBorderCol].forEach(function (el) {
+    el.addEventListener("input", function () {
+      var s = ensureSlot(state.activeSlot);
+      s.mask = slotMask.value; s.zoom = Number(slotZoom.value);
+      s.rot = Number(slotRot.value); s.bw = Number(slotBorderW.value); s.bc = slotBorderCol.value;
+      render();
+    });
+  });
+
+  [wInput, hInput, bleedInput, safeInput, guideCheck, mugOverlayCheck, mirrorCheck, liveFlipCheck,
+   bgStyleSelect, bgColor1, bgColor2, slotInsetRange, spineText, cSat, cCon, cBri, cSha, cWarm].forEach(function (el) {
+    el.addEventListener("input", render);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("#profileBtns .pill-btn"), function (b) {
+    b.addEventListener("click", function () { applyProfile(b.getAttribute("data-profile")); render(); });
+  });
+  document.getElementById("resetColBtn").addEventListener("click", function () { applyProfile("neutral"); render(); });
+
+  // 2-Page Tabs
+  function setPage(n) {
+    document.getElementById("tabPage1").classList.toggle("active", n === 1);
+    document.getElementById("tabPage2").classList.toggle("active", n === 2);
+    document.getElementById("panelPage1").classList.toggle("hidden", n !== 1);
+    document.getElementById("panelPage2").classList.toggle("hidden", n !== 2);
   }
-  canvas.addEventListener("pointerdown", function (e) {
-    var pt = getCanvasCoords(e);
-    // Check texts first (topmost)
-    for (var i = state.texts.length - 1; i >= 0; i--) {
-      var t = state.texts[i];
-      var tx = t.x * canvas.width, ty = t.y * canvas.height;
-      var hitR = Math.max(80, (t.size * 300) / 72);
-      if (Math.abs(pt.x - tx) < hitR * 1.6 && Math.abs(pt.y - ty) < hitR * 0.8) {
-        state.activeText = i; syncTextUI();
-        drag = { mode: "text", idx: i, startX: pt.rawX, startY: pt.rawY, origX: t.x, origY: t.y, scale: pt.scale };
-        canvas.setPointerCapture(e.pointerId); render(false); return;
-      }
-    }
-    // Check photo slots
-    var rects = getLayoutRects(state.layout, canvas.width, canvas.height, mmToPx(state.bleed), state.padPct);
-    for (var s = 0; s < rects.length; s++) {
-      var r = rects[s];
-      if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
-        state.activeSlot = s;
-        document.getElementById("slotZoom").value = state.slots[s].zoom;
-        document.getElementById("zoomVal").textContent = state.slots[s].zoom;
-        renderSlotPills(rects.length);
-        drag = { mode: "slot", idx: s, startX: pt.rawX, startY: pt.rawY, origX: state.slots[s].panX, origY: state.slots[s].panY, scale: pt.scale };
-        canvas.setPointerCapture(e.pointerId); render(false); return;
-      }
-    }
-  });
-  canvas.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    var dx = (e.clientX - drag.startX) * drag.scale * (state.mirror ? -1 : 1);
-    var dy = (e.clientY - drag.startY) * drag.scale;
-    if (drag.mode === "text") {
-      var t = state.texts[drag.idx];
-      t.x = Math.max(0.02, Math.min(0.98, drag.origX + dx / canvas.width));
-      t.y = Math.max(0.04, Math.min(0.96, drag.origY + dy / canvas.height));
-    } else if (drag.mode === "slot") {
-      var sl = state.slots[drag.idx];
-      sl.panX = drag.origX + dx; sl.panY = drag.origY + dy;
-    }
-    render(false);
-  });
-  canvas.addEventListener("pointerup", function () { drag = null; });
+  document.getElementById("tabPage1").addEventListener("click", function () { setPage(1); });
+  document.getElementById("tabPage2").addEventListener("click", function () { setPage(2); });
+  document.getElementById("goPage2Btn").addEventListener("click", function () { setPage(2); });
+  document.getElementById("backPage1Btn").addEventListener("click", function () { setPage(1); });
 
-  // Colour sliders
-  document.getElementById("colorProfile").onchange = function () { applyColorProfile(this.value); render(false); };
-  ["sat", "shd", "con", "bri"].forEach(function (k) {
-    document.getElementById(k + "R").oninput = function () {
-      state[k] = Number(this.value);
-      document.getElementById(k + "V").textContent = state[k];
-      render(false);
-    };
-  });
-  document.getElementById("resetColBtn").onclick = function () { applyColorProfile("neutral"); render(false); };
-
-  // Inject genuine 300 DPI pHYs chunk into PNG (11811 pixels per metre)
+  // True 300 DPI PNG Export (pHYs Header Chunk)
   function inject300DpiPhys(dataUrl) {
     var bin = atob(dataUrl.split(",")[1]);
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var ppm = 11811; // 300 DPI
-    var phys = new Uint8Array([
-      0, 0, 0, 9, 112, 72, 89, 115,
-      (ppm >> 24) & 255, (ppm >> 16) & 255, (ppm >> 8) & 255, ppm & 255,
-      (ppm >> 24) & 255, (ppm >> 16) & 255, (ppm >> 8) & 255, ppm & 255,
-      1, 0, 0, 0, 0
-    ]);
-    // CRC32 for pHYs chunk
+    var ppm = 11811; // 300 DPI in pixels/metre
+    var phys = new Uint8Array(21);
+    var dv = new DataView(phys.buffer);
+    dv.setUint32(0, 9);
+    phys.set([112, 72, 89, 115], 4); // "pHYs"
+    dv.setUint32(8, ppm);
+    dv.setUint32(12, ppm);
+    phys[16] = 1;
+
     var crcTable = [];
     for (var n = 0; n < 256; n++) {
       var c = n;
@@ -642,48 +741,45 @@
     }
     var crc = 0xffffffff;
     for (var j = 4; j < 17; j++) crc = crcTable[(crc ^ phys[j]) & 0xff] ^ (crc >>> 8);
-    crc = (crc ^ 0xffffffff) >>> 0;
-    phys[17] = (crc >> 24) & 255; phys[18] = (crc >> 16) & 255; phys[19] = (crc >> 8) & 255; phys[20] = crc & 255;
+    dv.setUint32(17, (crc ^ 0xffffffff) >>> 0);
 
-    var out = new Uint8Array(bytes.length + phys.length);
+    var out = new Uint8Array(bytes.length + 21);
     out.set(bytes.subarray(0, 33), 0);
     out.set(phys, 33);
-    out.set(bytes.subarray(33), 33 + phys.length);
+    out.set(bytes.subarray(33), 54);
     return new Blob([out], { type: "image/png" });
   }
 
-  document.getElementById("downloadPngBtn").onclick = function () {
-    render(true);
-    var url = canvas.toDataURL("image/png");
-    render(false);
-    var blob = inject300DpiPhys(url);
+  function buildExportDataUrl() {
+    var off = document.createElement("canvas");
+    renderToCanvas(off, false, mirrorCheck.checked);
+    return off.toDataURL("image/png");
+  }
+
+  document.getElementById("downloadPngBtn").addEventListener("click", function () {
+    var blob = inject300DpiPhys(buildExportDataUrl());
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = state.presetId + "-300dpi-" + (state.w + state.bleed * 2) + "x" + (state.h + state.bleed * 2) + "mm.png";
+    a.download = (state.preset ? state.preset.id : "sublimation") + "-300dpi.png";
     a.click();
-  };
+  });
 
-  document.getElementById("printExactBtn").onclick = function () {
-    render(true);
-    var url = canvas.toDataURL("image/png");
-    render(false);
+  document.getElementById("printMmBtn").addEventListener("click", function () {
+    var totalWMm = (Number(wInput.value) || 210) + (Number(bleedInput.value) || 0) * 2;
+    var totalHMm = (Number(hInput.value) || 95) + (Number(bleedInput.value) || 0) * 2;
     var copies = Math.max(1, Math.min(12, Number(document.getElementById("printCopies").value) || 1));
-    var area = document.getElementById("printArea");
-    area.innerHTML = "";
-    var wMmStr = (state.w + state.bleed * 2) + "mm";
-    var hMmStr = (state.h + state.bleed * 2) + "mm";
+    var url = buildExportDataUrl();
+    var sheet = document.getElementById("printSheet");
+    sheet.innerHTML = "";
     for (var i = 0; i < copies; i++) {
       var im = document.createElement("img");
       im.src = url;
-      im.style.width = wMmStr;
-      im.style.height = hMmStr;
-      area.appendChild(im);
+      im.style.width = totalWMm + "mm";
+      im.style.height = totalHMm + "mm";
+      sheet.appendChild(im);
     }
-    setTimeout(function () { window.print(); }, 150);
-  };
+    setTimeout(function () { window.print(); }, 180);
+  });
 
-  // Read ?blank= query param from Home Page buttons
-  var params = new URLSearchParams(window.location.search);
-  var initialBlank = params.get("blank") || "mug-11oz";
-  applyPreset(initialBlank);
+  initPresets();
 })();
