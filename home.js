@@ -11,9 +11,12 @@
   let activeGroup = groups[0] ? groups[0].id : 'drinkware';
 
   function renderGroupButtons() {
+    if (!groupGrid) return;
     groupGrid.innerHTML = '';
     groups.forEach(g => {
-      const count = g.id === 'custom' ? 'Any mm' : `${blanks.filter(b => b.group === g.id).length} blanks`;
+      const count = g.id === 'custom'
+        ? 'Any mm'
+        : `${blanks.filter(b => b.group === g.id).length} blanks`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'group-big-btn' + (g.id === activeGroup ? ' active' : '');
@@ -33,19 +36,20 @@
   }
 
   function renderBlanksList() {
+    if (!blanksGrid) return;
     const grp = groups.find(g => g.id === activeGroup) || groups[0];
     if (activeGroup === 'custom') {
-      customCard.classList.remove('hidden');
-      groupTitle.textContent = `${grp.icon} ${grp.name}`;
-      groupCount.textContent = 'Custom Ruler Dimensions';
+      customCard?.classList.remove('hidden');
+      if (groupTitle) groupTitle.textContent = `${grp.icon} ${grp.name}`;
+      if (groupCount) groupCount.textContent = 'Custom Ruler Dimensions';
       blanksGrid.innerHTML = '';
       return;
     }
 
-    customCard.classList.add('hidden');
+    customCard?.classList.add('hidden');
     const list = blanks.filter(b => b.group === activeGroup);
-    groupTitle.textContent = `${grp.icon} ${grp.name}`;
-    groupCount.textContent = `${list.length} presets ready`;
+    if (groupTitle) groupTitle.textContent = `${grp.icon} ${grp.name}`;
+    if (groupCount) groupCount.textContent = `${list.length} presets ready`;
 
     blanksGrid.innerHTML = '';
     list.forEach(b => {
