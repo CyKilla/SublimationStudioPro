@@ -3,59 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sublimation Studio Pro — Press Cheat-Sheet</title>
+  <title>Heat-Press Cheat-Sheet — Sublimation Studio Pro</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">GUIDE</span>
+      <span class="brand-badge">PRESS GUIDE</span>
       <div>
-        <h1>Workshop Heat-Press Cheat-Sheet</h1>
-        <p>Temperatures, Times, Mirror Rules & Sleeve/Glass Tips</p>
+        <h1>Heat-Press Time, Temp & Mirror Cheat-Sheet</h1>
+        <p>Printable Workshop Reference for Every Blank</p>
       </div>
     </div>
     <nav class="topnav">
-      <a href="index.html" class="nav-btn">🏠 Home Blanks</a>
+      <a href="index.html" class="nav-btn">🏠 Home</a>
       <a href="studio.html" class="nav-btn">🎨 Open Studio</a>
-      <button type="button" onclick="window.print()" class="nav-btn active">🖨 Print Wall Chart</button>
+      <button onclick="window.print()" class="nav-btn active">🖨 Print Wall Chart</button>
     </nav>
   </header>
 
-  <main class="cheat-wrap">
-    <table class="cheat-table" id="cheatTable">
-      <thead>
-        <tr>
-          <th>Blank Name</th>
-          <th>Cut Size (mm)</th>
-          <th>Bleed</th>
-          <th>Mirror?</th>
-          <th>Temp</th>
-          <th>Time</th>
-          <th>Pressure</th>
-          <th>Workshop Tip</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
+  <main class="home-wrap">
+    <section class="home-panel">
+      <table class="cheat-table">
+        <thead>
+          <tr>
+            <th>Blank Name</th>
+            <th>Size (mm)</th>
+            <th>Mirror?</th>
+            <th>Temp</th>
+            <th>Time</th>
+            <th>Pressure</th>
+            <th>Workshop Tip</th>
+          </tr>
+        </thead>
+        <tbody id="cheatRows"></tbody>
+      </table>
+    </section>
   </main>
 
   <script src="presets.js"></script>
   <script>
-    const tb = document.querySelector('#cheatTable tbody');
+    const tbody = document.getElementById('cheatRows');
     (window.SUB_BLANKS || []).forEach(b => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><strong>${b.name}</strong></td>
-        <td>${b.w} × ${b.h} mm</td>
-        <td>+${b.bleed} mm</td>
-        <td>${b.mirror ? '✅ Mirror ON' : '⚠️ NO Mirror (Back-Coated)'}</td>
+        <td><strong><a href="studio.html?blank=${b.id}" style="color:#38bdf8;text-decoration:none">${b.name}</a></strong></td>
+        <td>${b.w} × ${b.h} (+${b.bleed})</td>
+        <td>${b.mirror ? '✅ Mirror ON' : '⚠️ NO Mirror'}</td>
         <td>${b.temp}</td>
         <td>${b.time}</td>
         <td>${b.pressure}</td>
         <td>${b.tip}</td>
       `;
-      tb.appendChild(tr);
+      tbody.appendChild(tr);
     });
   </script>
 </body>

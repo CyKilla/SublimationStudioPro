@@ -61,7 +61,7 @@
     titleEl.textContent = query
       ? `2. Search Results for "${searchEl.value}"`
       : `2. Select a Blank in ${gObj.name}`;
-    countEl.textContent = `${list.length} option${list.length === 1 ? '' : 's'}`;
+    countEl.textContent = `${list.length} blank${list.length === 1 ? '' : 's'}`;
 
     list.forEach(b => {
       const btn = document.createElement('button');
@@ -72,7 +72,7 @@
       btn.innerHTML = `
         <div class="sel-top">
           <span class="sel-title">${b.name}</span>
-          <span class="sel-arrow">Open →</span>
+          <span class="sel-arrow">Design →</span>
         </div>
         <div class="sel-meta">
           <span class="sel-tag">${b.w} × ${b.h} mm (+${b.bleed}mm bleed)</span>
