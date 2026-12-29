@@ -1,39 +1,50 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sublimation Studio Pro — Home</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <header class="topbar no-print">
+<body class="home-body">
+  <header class="topbar">
     <div class="brand">
       <span class="brand-badge">300 DPI</span>
       <div>
         <h1>Sublimation Studio Pro</h1>
-        <p>Select a Blank Group Below to Start Designing</p>
+        <p>Exact-mm Blanks • Spine & Angled Text • T-Shirt Front/Back/Sleeve 3D Mockups</p>
       </div>
     </div>
     <nav class="topnav">
-      <a href="index.html" class="active">Home Groups</a>
-      <a href="studio.html">Open Studio</a>
+      <a href="index.html" class="nav-btn active">🏠 Home</a>
+      <a href="studio.html" class="nav-btn">🎨 Open Studio</a>
+      <a href="cheatsheet.html" class="nav-btn">📋 Press Cheat-Sheet</a>
     </nav>
   </header>
 
   <main class="home-wrap">
-    <section class="hero-card">
-      <h2>1. Choose a Blank Group</h2>
-      <p>Click any product group button below to view its blanks, or jump straight into the 2-Page Studio.</p>
-      <div id="groupButtonsGrid" class="group-btn-grid"></div>
+    <section class="home-panel">
+      <div class="sec-head">
+        <h2>1. Select a Product Group</h2>
+        <input type="search" id="searchBlanks" class="search-inp" placeholder="Quick search blanks (e.g. sleeve, mug, glass, slate)...">
+      </div>
+      <div id="groupBtns" class="group-btn-grid"></div>
     </section>
 
-    <section id="blanksPanel" class="blanks-panel">
-      <div class="blanks-header">
-        <h2 id="selectedGroupTitle">Ceramic Mugs & Drinkware</h2>
-        <input type="search" id="blankSearchInput" placeholder="Quick search all 36+ blanks (e.g. 11oz, slate, glass, coaster)..." />
+    <section class="home-panel">
+      <div class="sec-head">
+        <h2 id="selectedGroupTitle">2. Select Your Blank Below</h2>
+        <span id="blankCountBadge" class="pill"></span>
       </div>
-      <div id="blankCardsGrid" class="blank-cards-grid"></div>
+
+      <div id="customLauncher" class="custom-launcher hidden">
+        <label>Width (mm) <input type="number" id="customW" value="180" min="15" max="1000"></label>
+        <label>Height (mm) <input type="number" id="customH" value="130" min="15" max="1000"></label>
+        <label>Bleed (mm) <input type="number" id="customBleed" value="5" min="0" max="25"></label>
+        <button type="button" id="openCustomBtn" class="btn-primary">Open Custom Blank in Studio →</button>
+      </div>
+
+      <div id="blankButtonsGrid" class="sel-btn-grid"></div>
     </section>
   </main>
 

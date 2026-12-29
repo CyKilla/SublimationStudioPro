@@ -1,222 +1,364 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sublimation Studio Pro — Universal 3D Blank Preview</title>
-  <link rel="stylesheet" href="styles.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sublimation Studio Pro — Designer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Bangers&family=Bebas+Neue&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Courgette&family=Dancing+Script:wght@600;700&family=Fredoka:wght@600;700&family=Great+Vibes&family=Kaushan+Script&family=Lobster&family=Lora:ital,wght@0,600;1,600&family=Merriweather:wght@700&family=Montserrat:wght@600;800&family=Oswald:wght@600;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;1,600&family=Poppins:wght@600;800&family=Raleway:wght@600;800&family=Sacramento&family=Satisfy&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar no-print">
+  <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">300 DPI</span>
+      <span class="brand-badge">STUDIO</span>
       <div>
         <h1>Sublimation Studio Pro</h1>
-        <p id="activeBlankSub">Full-Bleed Design & Universal 3D Blank Studio</p>
+        <p id="activeBlankHeader">Loading blank...</p>
       </div>
     </div>
     <nav class="topnav">
-      <a href="index.html">← All Blank Groups</a>
-      <a href="studio.html" class="active">2-Page Studio</a>
+      <a href="index.html" class="nav-btn">🏠 Home Blanks</a>
+      <button type="button" id="saveProjBtn" class="nav-btn">💾 Save Project</button>
+      <button type="button" id="loadProjBtn" class="nav-btn">📂 Load Project</button>
+      <input type="file" id="loadProjInput" accept=".json" class="hidden">
+      <a href="cheatsheet.html" class="nav-btn">📋 Cheat-Sheet</a>
     </nav>
   </header>
 
-  <div class="studio-shell no-print">
-    <aside class="sidebar">
-      <div class="page-tabs">
-        <button type="button" id="tabPage1" class="page-tab active">Page 1: Layout & Design</button>
-        <button type="button" id="tabPage2" class="page-tab">Page 2: Colour & Print</button>
+  <div class="studio-grid">
+    <!-- LEFT COLUMN: Blank, Background, Photos & Text -->
+    <aside class="col-panel">
+      <div class="card">
+        <h3>1. Blank & Exact mm Size</h3>
+        <label class="fld">Preset Blank
+          <select id="blankSelect"></select>
+        </label>
+        <div class="row3">
+          <label class="fld">Width (mm)<input type="number" id="inpW" min="15" max="1000"></label>
+          <label class="fld">Height (mm)<input type="number" id="inpH" min="15" max="1000"></label>
+          <label class="fld">Bleed (mm)<input type="number" id="inpBleed" min="0" max="25"></label>
+        </div>
+        <button type="button" id="swapOrientBtn" class="btn">⇄ Swap Portrait / Landscape</button>
+        <div id="mirrorNotice" class="warn-banner"></div>
       </div>
 
-      <div id="panelPage1">
-        <div class="card">
-          <h3>1. Blank Preset & Sizes (mm)</h3>
-          <label for="presetSelect">Grouped Sublimation Blanks</label>
-          <select id="presetSelect"></select>
-          <div class="row4" style="margin-top:6px">
-            <div><label>W (mm)</label><input type="number" id="wInput" min="20" max="600" value="210" /></div>
-            <div><label>H (mm)</label><input type="number" id="hInput" min="20" max="600" value="95" /></div>
-            <div><label>Bleed</label><input type="number" id="bleedInput" min="0" max="25" value="3" /></div>
-            <div><label>Safe</label><input type="number" id="safeInput" min="0" max="35" value="6" /></div>
-          </div>
-          <label class="chk"><input type="checkbox" id="guideCheck" checked /> Show Cut & Safe Zone Guides</label>
-          <label class="chk"><input type="checkbox" id="mugOverlayCheck" checked /> Show Slot & Spine Overlay</label>
-          <label class="chk"><input type="checkbox" id="show3dCheck" checked /> Show Live 3D Blank Preview</label>
-          <label class="chk"><input type="checkbox" id="mirrorCheck" checked /> Auto-Mirror on Export & Print</label>
-          <label class="chk"><input type="checkbox" id="liveFlipCheck" /> Preview Flipped on Flat Canvas</label>
+      <div class="card">
+        <h3>2. Background & Collage Layouts</h3>
+        <div class="row2">
+          <label class="fld">Style
+            <select id="bgMode">
+              <option value="solid">Solid Colour</option>
+              <option value="linear">Linear Gradient</option>
+              <option value="radial">Radial Glow</option>
+              <option value="check">Gingham / Check</option>
+              <option value="stripes">Soft Stripes</option>
+              <option value="dots">Polka Dots</option>
+            </select>
+          </label>
+          <label class="fld">Pattern Scale
+            <input type="range" id="bgScale" min="10" max="80" value="28">
+          </label>
         </div>
-
-        <div class="card">
-          <h3>2. Full-Wrap Colour & Custom Bg Image</h3>
-          <div id="bgSwatches" class="swatch-row"></div>
-          <div class="row2">
-            <div>
-              <label>Background Style</label>
-              <select id="bgStyleSelect">
-                <option value="solid">Solid Full Colour</option>
-                <option value="gradient">Ombré Gradient</option>
-                <option value="dots">Polka Dots</option>
-                <option value="stripes">Diagonal Stripes</option>
-                <option value="vignette">Spotlight Glow</option>
-              </select>
-            </div>
-            <div><label>Photo Margin / Spine</label><input type="range" id="slotInsetRange" min="0" max="24" value="4" /></div>
-          </div>
-          <div class="row2">
-            <div><label>Main Bg Colour</label><input type="color" id="bgColor1" value="#ffffff" style="width:100%;height:30px" /></div>
-            <div><label>Pattern / 2nd Colour</label><input type="color" id="bgColor2" value="#dbeafe" style="width:100%;height:30px" /></div>
-          </div>
-          <div class="row2" style="margin-top:8px">
-            <label class="btn btn-primary" style="text-align:center;margin:0">
-              + Upload Bg Image
-              <input type="file" id="bgImgInput" accept="image/*" style="display:none" />
-            </label>
-            <button type="button" id="clearBgImgBtn" class="btn">Clear Bg Image</button>
-          </div>
-          <div class="row2">
-            <div><label>Bg Image Zoom</label><input type="range" id="bgImgZoom" min="100" max="250" value="100" /></div>
-            <div><label>Bg Image Opacity</label><input type="range" id="bgImgAlpha" min="10" max="100" value="100" /></div>
-          </div>
+        <div class="row2">
+          <label class="fld">Colour 1<input type="color" id="bgCol1" value="#ffffff"></label>
+          <label class="fld">Colour 2<input type="color" id="bgCol2" value="#dbeafe"></label>
         </div>
+        <label class="fld">Quick Multi-Photo Collage Grid</label>
+        <div class="chip-row">
+          <button type="button" class="chip" data-collage="single">1 Full</button>
+          <button type="button" class="chip" data-collage="split2">2 Side-by-Side</button>
+          <button type="button" class="chip" data-collage="split3">3 Mug Strip</button>
+          <button type="button" class="chip" data-collage="grid4">4 Grid</button>
+        </div>
+      </div>
 
-        <div class="card">
-          <h3>3. Mug & Multi-Photo Collage Layout</h3>
-          <label>Template Layout</label>
-          <select id="layoutSelect">
-            <option value="1-full">1 Photo: Full Wrap / Full Bleed</option>
-            <option value="1-inset">1 Photo: Framed Over Background</option>
-            <option value="1-left">Mug: 1 Photo Left Side + Full Bg</option>
-            <option value="1-right">Mug: 1 Photo Right Side + Full Bg</option>
-            <option value="2-sides">Mug: 2 Photos (Left & Right Sides)</option>
-            <option value="2-spine">Mug: 2 Photos + Centre Spine</option>
-            <option value="3-wrap">Mug: 3 Photos (Left, Centre & Right)</option>
-            <option value="2x2-grid">2 Over 2 (4-Photo Grid)</option>
-            <option value="4-row">4 Square (Row of 4 Across)</option>
-            <option value="4-sq-center">4 Square (2×2 Centre Block)</option>
-            <option value="8-mug">Mug: 2×2 Per Side (8 Squares)</option>
+      <div class="card">
+        <h3>3. Add Photos & Text Layers</h3>
+        <div class="row2">
+          <button type="button" id="addPhotoBtn" class="btn-primary">📷 + Add Photo(s)</button>
+          <button type="button" id="addTextBtn" class="btn-green">🔤 + Add Text</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" multiple class="hidden">
+
+        <div class="layer-list" id="layerList"></div>
+        <div class="row3">
+          <button type="button" id="layerUpBtn" class="btn">↑ Up</button>
+          <button type="button" id="layerDownBtn" class="btn">↓ Down</button>
+          <button type="button" id="layerDelBtn" class="btn-danger">🗑 Delete</button>
+        </div>
+      </div>
+
+      <!-- PHOTO INSPECTOR -->
+      <div class="card hidden" id="photoInspector">
+        <h3>Photo Shape, Feather & Colour</h3>
+        <div class="row2">
+          <label class="fld">Scale (%)<input type="range" id="phScale" min="10" max="300" value="100"></label>
+          <label class="fld">Rotate (°)<input type="range" id="phRot" min="-180" max="180" value="0"></label>
+        </div>
+        <div class="row2">
+          <label class="fld">Mask Shape
+            <select id="phMask">
+              <option value="none">Full Rectangle</option>
+              <option value="rounded">Rounded Corners</option>
+              <option value="circle">Circle / Oval</option>
+              <option value="heart">Heart</option>
+              <option value="arch">Memorial Arch</option>
+              <option value="star">Star</option>
+              <option value="diamond">Diamond</option>
+            </select>
+          </label>
+          <label class="fld">Soft Edge Feather
+            <input type="range" id="phFeather" min="0" max="40" value="0">
+          </label>
+        </div>
+        <div class="row2">
+          <label class="fld">Border Width<input type="range" id="phBorderW" min="0" max="20" value="0"></label>
+          <label class="fld">Border Colour<input type="color" id="phBorderCol" value="#ffffff"></label>
+        </div>
+        <div class="row2">
+          <button type="button" id="fitSafeBtn" class="btn">Fit Safe Zone</button>
+          <button type="button" id="fillBleedBtn" class="btn">Fill Full Bleed</button>
+        </div>
+      </div>
+
+      <!-- TEXT INSPECTOR (28 Fonts + Rotation + Spine Presets + Curve) -->
+      <div class="card hidden" id="textInspector">
+        <h3>Text Font, Spine Rotation & Curve</h3>
+        <label class="fld">Text Content
+          <textarea id="txContent" rows="2"></textarea>
+        </label>
+        <label class="fld">Font Family (28 Print Fonts)
+          <select id="txFont">
+            <optgroup label="Handwritten & Script">
+              <option value="'Great Vibes', cursive">Great Vibes (Calligraphy)</option>
+              <option value="'Dancing Script', cursive">Dancing Script</option>
+              <option value="'Pacifico', cursive">Pacifico</option>
+              <option value="'Sacramento', cursive">Sacramento</option>
+              <option value="'Satisfy', cursive">Satisfy</option>
+              <option value="'Caveat', cursive">Caveat</option>
+              <option value="'Kaushan Script', cursive">Kaushan Brush</option>
+              <option value="'Courgette', cursive">Courgette</option>
+            </optgroup>
+            <optgroup label="Classic & Memorial Serif">
+              <option value="'Cinzel', serif">Cinzel (Engraved Plaque)</option>
+              <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+              <option value="'Playfair Display', serif">Playfair Display</option>
+              <option value="'Merriweather', serif">Merriweather</option>
+              <option value="'Lora', serif">Lora</option>
+              <option value="Georgia, serif">Georgia</option>
+            </optgroup>
+            <optgroup label="Bold Mug & Gift Display">
+              <option value="'Bebas Neue', sans-serif">Bebas Neue (Tall Bold)</option>
+              <option value="'Anton', sans-serif">Anton (Heavy Impact)</option>
+              <option value="'Oswald', sans-serif">Oswald</option>
+              <option value="'Lobster', cursive">Lobster</option>
+              <option value="'Fredoka', sans-serif">Fredoka Rounded</option>
+              <option value="'Bangers', cursive">Bangers Comic</option>
+              <option value="'Permanent Marker', cursive">Permanent Marker</option>
+              <option value="Impact, sans-serif">Impact</option>
+            </optgroup>
+            <optgroup label="Modern Sans & Typewriter">
+              <option value="'Montserrat', sans-serif">Montserrat</option>
+              <option value="'Poppins', sans-serif">Poppins</option>
+              <option value="'Raleway', sans-serif">Raleway</option>
+              <option value="'Special Elite', monospace">Special Elite (Typewriter)</option>
+              <option value="'Courier New', monospace">Courier New</option>
+              <option value="Arial, sans-serif">Arial Bold</option>
+            </optgroup>
           </select>
-          <div class="row2" style="margin-top:8px">
-            <label class="btn btn-primary" style="text-align:center;margin:0">
-              + Upload Photo(s)
-              <input type="file" id="photoInput" accept="image/*" multiple style="display:none" />
-            </label>
-            <button type="button" id="clearPhotosBtn" class="btn">Clear Photos</button>
-          </div>
-          <label>Selected Photo Slot (drag on canvas to pan)</label>
-          <select id="slotSelect"></select>
-          <div class="row2">
-            <div>
-              <label>Shape Mask</label>
-              <select id="slotMask">
-                <option value="rect">Rectangle</option>
-                <option value="round">Rounded</option>
-                <option value="circle">Circle / Oval</option>
-                <option value="heart">Heart</option>
-                <option value="arch">Arch</option>
-              </select>
-            </div>
-            <div><label>Photo Zoom</label><input type="range" id="slotZoom" min="30" max="300" value="100" /></div>
-          </div>
-          <div class="row2">
-            <div><label>Rotate (°)</label><input type="range" id="slotRot" min="-180" max="180" value="0" /></div>
-            <div><label>Frame Border</label><input type="range" id="slotBorderW" min="0" max="20" value="0" /></div>
-          </div>
-          <div class="row2">
-            <div><label>Border Colour</label><input type="color" id="slotBorderCol" value="#ffffff" style="width:100%;height:30px" /></div>
-            <div><label>Centre Spine Text</label><input type="text" id="spineText" placeholder="Optional spine text" /></div>
-          </div>
+        </label>
+
+        <div class="row2">
+          <label class="fld">Size (pt)<input type="range" id="txSize" min="8" max="150" value="34"></label>
+          <label class="fld">Letter Spacing<input type="range" id="txTrack" min="-2" max="25" value="0"></label>
         </div>
 
-        <div class="card">
-          <h3>4. Free Mouse-Draggable Text</h3>
-          <div class="row2">
-            <input type="text" id="newTextInput" placeholder="Type name or message..." />
-            <button type="button" id="addTextBtn" class="btn btn-primary">+ Add Text</button>
-          </div>
-          <div id="textList"></div>
-          <div class="row2" style="margin-top:6px">
-            <div>
-              <label>Font</label>
-              <select id="txtFont">
-                <option value="Georgia, serif">Classic Serif</option>
-                <option value="'Trebuchet MS', sans-serif">Clean Sans</option>
-                <option value="'Brush Script MT', cursive">Script</option>
-                <option value="Impact, sans-serif">Bold Impact</option>
-              </select>
-            </div>
-            <div><label>Size (pt)</label><input type="range" id="txtSize" min="10" max="90" value="28" /></div>
-          </div>
-          <div class="row2">
-            <div><label>Text Colour</label><input type="color" id="txtColor" value="#1e293b" style="width:100%;height:30px" /></div>
-            <div><label>Outline Colour</label><input type="color" id="txtStrokeCol" value="#ffffff" style="width:100%;height:30px" /></div>
-          </div>
-          <label>Outline Thickness</label>
-          <input type="range" id="txtStrokeW" min="0" max="14" value="3" />
+        <label class="fld">Rotation Angle: <strong id="txRotVal">0°</strong> (Spine & Angled Text)
+          <input type="range" id="txRot" min="-180" max="180" value="0">
+        </label>
+        <div class="chip-row">
+          <button type="button" class="chip tx-angle" data-angle="0">0° Level</button>
+          <button type="button" class="chip tx-angle" data-angle="-90">-90° Spine ↑</button>
+          <button type="button" class="chip tx-angle" data-angle="90">+90° Spine ↓</button>
+          <button type="button" class="chip tx-angle" data-angle="-45">-45° Tilt</button>
+          <button type="button" class="chip tx-angle" data-angle="45">+45° Tilt</button>
+          <button type="button" class="chip tx-angle" data-angle="180">180° Flip</button>
         </div>
 
-        <button type="button" id="goPage2Btn" class="btn btn-ok">Next: Page 2 — Colour Boost & Print →</button>
-      </div>
+        <label class="fld">Curve / Arch: <strong id="txCurveVal">0°</strong> (Neg = Top Arch, Pos = Bottom Smile)
+          <input type="range" id="txCurve" min="-180" max="180" value="0">
+        </label>
 
-      <div id="panelPage2" class="hidden">
-        <div class="card">
-          <h3>5. Sublimation Colour Booster</h3>
-          <div id="profileBtns" class="pill-row">
-            <button type="button" class="pill-btn" data-profile="neutral">Neutral</button>
-            <button type="button" class="pill-btn" data-profile="mug">Mug / Metal</button>
-            <button type="button" class="pill-btn" data-profile="glass">Glass Block</button>
-            <button type="button" class="pill-btn" data-profile="slate">Rock Slate</button>
-            <button type="button" class="pill-btn" data-profile="fabric">Poly Fabric</button>
-          </div>
-          <label>Saturation / Vibrance</label><input type="range" id="cSat" min="50" max="180" value="100" />
-          <label>Contrast</label><input type="range" id="cCon" min="70" max="160" value="100" />
-          <label>Brightness</label><input type="range" id="cBri" min="75" max="135" value="100" />
-          <label>Shadow Lift</label><input type="range" id="cSha" min="0" max="50" value="0" />
-          <label>Warmth</label><input type="range" id="cWarm" min="-30" max="30" value="0" />
-          <button type="button" id="resetColBtn" class="btn" style="margin-top:6px">Reset Sliders</button>
+        <div class="row3">
+          <label class="fld">Fill<input type="color" id="txFill" value="#111827"></label>
+          <label class="fld">Outline<input type="color" id="txStroke" value="#ffffff"></label>
+          <label class="fld">Outline W<input type="range" id="txStrokeW" min="0" max="16" value="0"></label>
         </div>
-
-        <div class="card">
-          <h3>6. Heat Press Cheat-Sheet</h3>
-          <div id="pressInfoBox" class="press-box"></div>
+        <div class="row2">
+          <button type="button" id="centerSpineBtn" class="btn">┃ Snap to Centre Spine</button>
+          <label class="fld" style="justify-content:center;flex-direction:row;align-items:center;gap:6px;">
+            <input type="checkbox" id="txShadow"> Soft Shadow
+          </label>
         </div>
-
-        <div class="card">
-          <h3>7. Export 300 DPI PNG or Print Exact mm</h3>
-          <button type="button" id="downloadPngBtn" class="btn btn-ok" style="margin-bottom:10px">⬇ Download True 300 DPI PNG</button>
-          <div class="row2" style="align-items:end">
-            <div><label>Copies on Sheet</label><input type="number" id="printCopies" min="1" max="12" value="1" /></div>
-            <button type="button" id="printMmBtn" class="btn btn-primary">🖨 Print Exact mm</button>
-          </div>
-        </div>
-
-        <button type="button" id="backPage1Btn" class="btn">← Back to Page 1: Layout & Design</button>
       </div>
     </aside>
 
-    <main class="stage">
-      <div class="stage-grid">
-        <div class="canvas-box">
-          <canvas id="studioCanvas"></canvas>
-        </div>
-        <div id="mug3dPanel" class="preview3d-panel">
-          <div id="preview3dTitle" class="preview3d-title">Live 3D Blank Preview (Drag to Rotate)</div>
-          <canvas id="mug3dCanvas" width="340" height="330" style="cursor:grab;max-width:100%"></canvas>
-          <div class="mug3d-controls">
-            <input type="range" id="mugYawRange" min="-180" max="180" value="0" style="width:110px" />
-            <button type="button" class="pill-btn" data-yaw="-55">Left</button>
-            <button type="button" class="pill-btn" data-yaw="0">Front</button>
-            <button type="button" class="pill-btn" data-yaw="55">Right</button>
-            <button type="button" class="pill-btn" data-yaw="180">Back</button>
-            <button type="button" id="spin3dBtn" class="pill-btn">⟳ Spin</button>
-          </div>
+    <!-- CENTER WORKSPACE -->
+    <main class="workspace-col">
+      <div class="canvas-bar">
+        <span id="canvasDimReadout">300 DPI Canvas</span>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <label><input type="checkbox" id="showGuidesChk" checked> Show Safe/Bleed Guides</label>
+          <label><input type="checkbox" id="showSpineChk"> Show Centre Spine Guide</label>
         </div>
       </div>
-      <div id="canvasMeta" class="meta-bar"></div>
+
+      <div class="canvas-stage">
+        <canvas id="designCanvas"></canvas>
+      </div>
+
+      <div class="legend-bar">
+        <span><i class="dot" style="background:#ef4444"></i>Red = Full Bleed Overhang</span>
+        <span><i class="dot" style="background:#38bdf8"></i>Cyan = Blank Cut Edge</span>
+        <span><i class="dot" style="background:#22c55e"></i>Green = Safe Zone (Keep Faces & Text Inside)</span>
+      </div>
     </main>
+
+    <!-- RIGHT COLUMN: 3D Mockup (Mugs, T-Shirt Front/Back/Sleeves) + Sublimation Colour & Print -->
+    <aside class="col-panel">
+      <div class="card">
+        <h3>4. Live 3D Blank Preview
+          <button type="button" id="dlMockupBtn" class="chip">📸 Save 3D Proof PNG</button>
+        </h3>
+        <div class="preview3d-wrap">
+          <canvas id="preview3d"></canvas>
+        </div>
+
+        <!-- T-SHIRT FRONT / BACK / BOTH SLEEVES CONTROLS -->
+        <div id="tshirtControls" class="hidden" style="display:flex;flex-direction:column;gap:7px;">
+          <label class="fld">Place Artwork On T-Shirt Zone:
+            <select id="shirtZoneSelect">
+              <option value="front">Front Chest</option>
+              <option value="pocket">Front Left Pocket</option>
+              <option value="back">Full Back</option>
+              <option value="left_sleeve">Left Sleeve</option>
+              <option value="right_sleeve">Right Sleeve</option>
+            </select>
+          </label>
+          <label class="fld">Inspect 3D Camera Angle:</label>
+          <div class="chip-row">
+            <button type="button" class="chip shirt-cam active" data-cam="front">👕 Front</button>
+            <button type="button" class="chip shirt-cam" data-cam="back">🔄 Back</button>
+            <button type="button" class="chip shirt-cam" data-cam="left_sleeve">💪 Left Sleeve</button>
+            <button type="button" class="chip shirt-cam" data-cam="right_sleeve">💪 Right Sleeve</button>
+            <button type="button" class="chip shirt-cam" data-cam="spin">↻ Auto-Spin</button>
+          </div>
+          <div class="swatch-row">
+            <span style="font-size:0.75rem;color:#cbd5e1;">Shirt Colour:</span>
+            <button type="button" class="swatch shirt-col active" data-col="#f8fafc" style="background:#f8fafc" title="White Poly"></button>
+            <button type="button" class="swatch shirt-col" data-col="#e2e8f0" style="background:#e2e8f0" title="Ash Heather"></button>
+            <button type="button" class="swatch shirt-col" data-col="#fef3c7" style="background:#fef3c7" title="Cream / Sand"></button>
+            <button type="button" class="swatch shirt-col" data-col="#dbeafe" style="background:#dbeafe" title="Baby Blue"></button>
+            <button type="button" class="swatch shirt-col" data-col="#fce7f3" style="background:#fce7f3" title="Pastel Pink"></button>
+          </div>
+        </div>
+
+        <!-- MUG TRIM COLOUR CONTROLS -->
+        <div id="mugControls" class="swatch-row">
+          <span style="font-size:0.75rem;color:#cbd5e1;">Mug Inner/Handle:</span>
+          <button type="button" class="swatch mug-col active" data-col="#ffffff" style="background:#ffffff"></button>
+          <button type="button" class="swatch mug-col" data-col="#111827" style="background:#111827"></button>
+          <button type="button" class="swatch mug-col" data-col="#dc2626" style="background:#dc2626"></button>
+          <button type="button" class="swatch mug-col" data-col="#1d4ed8" style="background:#1d4ed8"></button>
+          <button type="button" class="swatch mug-col" data-col="#ec4899" style="background:#ec4899"></button>
+          <button type="button" class="swatch mug-col" data-col="#eab308" style="background:#eab308"></button>
+        </div>
+
+        <label style="font-size:0.78rem;display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="autoSpinChk" checked> Auto-Rotate 3D Model (Drag model anytime)
+        </label>
+      </div>
+
+      <div class="card">
+        <h3>5. Sublimation Colour Boost</h3>
+        <label class="fld">Substrate Ink Profile
+          <select id="subProfile">
+            <option value="none">Standard (No Adjustment)</option>
+            <option value="mug">Ceramic Mug / Gloss Coaster (+Pop)</option>
+            <option value="glass">Crystal Glass Block (Anti-Mud Shadow Lift)</option>
+            <option value="slate">Rock Slate (+Warmth & Contrast)</option>
+            <option value="fabric">Polyester T-Shirt / Cushion (+Vibrance)</option>
+          </select>
+        </label>
+        <div class="row3">
+          <label class="fld">Bright<input type="range" id="adjBright" min="-30" max="30" value="0"></label>
+          <label class="fld">Contrast<input type="range" id="adjContrast" min="-30" max="30" value="0"></label>
+          <label class="fld">Vibrance<input type="range" id="adjSat" min="-30" max="40" value="0"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>6. Press Recipe & Export (300 DPI)</h3>
+        <div id="pressRecipeBox" class="tip-box"></div>
+        <label style="font-size:0.82rem;font-weight:700;display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="mirrorExportChk" checked> Mirror Image Horizontally for Transfer
+        </label>
+        <button type="button" id="dlSinglePngBtn" class="btn-primary">⬇ Download Exact-Size 300 DPI PNG</button>
+        <button type="button" id="openSheetModalBtn" class="btn-green">🖨 Step 2: Gang on A4 / A3 Print Sheet →</button>
+      </div>
+    </aside>
   </div>
 
-  <div id="printSheet"></div>
+  <!-- STEP 2: A4 / A3 SHEET BUILDER MODAL -->
+  <div id="sheetModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="sec-head" style="margin:0;">
+        <h2>Step 2 — Exact-Size A4 / A3 Print Sheet Builder (300 DPI)</h2>
+        <button type="button" id="closeSheetBtn" class="btn">✕ Close</button>
+      </div>
+      <div class="row3">
+        <label class="fld">Paper Size
+          <select id="sheetPaper">
+            <option value="A4P">A4 Portrait (210 × 297 mm)</option>
+            <option value="A4L">A4 Landscape (297 × 210 mm)</option>
+            <option value="A3P">A3 Portrait (297 × 420 mm)</option>
+            <option value="A3L">A3 Landscape (420 × 297 mm)</option>
+          </select>
+        </label>
+        <label class="fld">Copies on Sheet
+          <select id="sheetCopies">
+            <option value="auto">Auto-Fill Maximum Copies</option>
+            <option value="1">1 Copy (Centred)</option>
+            <option value="2">2 Copies</option>
+            <option value="3">3 Copies</option>
+            <option value="4">4 Copies</option>
+            <option value="6">6 Copies</option>
+            <option value="8">8 Copies</option>
+          </select>
+        </label>
+        <label class="fld">Options
+          <div style="display:flex;flex-direction:column;gap:4px;padding-top:3px;">
+            <label><input type="checkbox" id="sheetCropMarks" checked> Trim Crop Marks + Press Note</label>
+            <label><input type="checkbox" id="sheetRotateFit"> Rotate Copy 90° on Sheet</label>
+          </div>
+        </label>
+      </div>
+      <div class="warn-banner">
+        🖨 Printer Dialog Rule: Set Scale to <strong>100% / Actual Size</strong> (never "Fit to Page") on Matte Presentation / Sublimation Paper, High Quality.
+      </div>
+      <div class="sheet-stage">
+        <canvas id="sheetCanvas"></canvas>
+      </div>
+      <div class="row2">
+        <button type="button" id="dlSheetPngBtn" class="btn-primary">⬇ Download Full 300 DPI Sheet PNG</button>
+        <button type="button" id="printSheetNowBtn" class="btn-green">🖨 Print Sheet Directly (100% Scale)</button>
+      </div>
+    </div>
+  </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="presets.js"></script>
   <script src="studio.js"></script>
 </body>
