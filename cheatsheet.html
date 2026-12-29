@@ -3,60 +3,88 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Heat-Press Cheat-Sheet — Sublimation Studio Pro</title>
+  <title>Sublimation Studio Pro — Heat Press Cheat-Sheet</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-badge">PRESS GUIDE</span>
+      <span class="brand-badge">300 DPI</span>
       <div>
-        <h1>Heat-Press Time, Temp & Mirror Cheat-Sheet</h1>
-        <p>Printable Workshop Reference for Every Blank</p>
+        <h1>Heat-Press Workshop Reference Chart</h1>
+        <p>Temperatures, Times, Pressures, Mirror Rules & Blank Tips</p>
       </div>
     </div>
     <nav class="topnav">
       <a href="index.html" class="nav-btn">🏠 Home</a>
       <a href="studio.html" class="nav-btn">🎨 Open Studio</a>
-      <button onclick="window.print()" class="nav-btn active">🖨 Print Wall Chart</button>
+      <a href="cheatsheet.html" class="nav-btn active">📋 Press Cheat-Sheet</a>
     </nav>
   </header>
 
-  <main class="home-wrap">
-    <section class="home-panel">
-      <table class="cheat-table">
-        <thead>
-          <tr>
-            <th>Blank Name</th>
-            <th>Size (mm)</th>
-            <th>Mirror?</th>
-            <th>Temp</th>
-            <th>Time</th>
-            <th>Pressure</th>
-            <th>Workshop Tip</th>
-          </tr>
-        </thead>
-        <tbody id="cheatRows"></tbody>
-      </table>
-    </section>
+  <main class="cheat-wrap">
+    <div class="sec-head no-print" style="margin-bottom:14px;">
+      <h2>All 39 Sublimation Blanks — Print & Pin Next to Your Heat Press</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="filterCheatGroup" style="width:220px;"></select>
+        <button type="button" onclick="window.print()" class="btn-primary">🖨 Print Workshop Wall Chart</button>
+      </div>
+    </div>
+
+    <table class="cheat-table">
+      <thead>
+        <tr>
+          <th>Blank Name</th>
+          <th>Trim + Bleed</th>
+          <th>Mirror?</th>
+          <th>Temp</th>
+          <th>Time</th>
+          <th>Pressure</th>
+          <th>Pro Pressing Tip</th>
+          <th class="no-print">Action</th>
+        </tr>
+      </thead>
+      <tbody id="cheatBody"></tbody>
+    </table>
   </main>
 
   <script src="presets.js"></script>
   <script>
-    const tbody = document.getElementById('cheatRows');
-    (window.SUB_BLANKS || []).forEach(b => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td><strong><a href="studio.html?blank=${b.id}" style="color:#38bdf8;text-decoration:none">${b.name}</a></strong></td>
-        <td>${b.w} × ${b.h} (+${b.bleed})</td>
-        <td>${b.mirror ? '✅ Mirror ON' : '⚠️ NO Mirror'}</td>
-        <td>${b.temp}</td>
-        <td>${b.time}</td>
-        <td>${b.pressure}</td>
-        <td>${b.tip}</td>
-      `;
-      tbody.appendChild(tr);
-    });
+    (function () {
+      const groups = window.SUB_GROUPS || [];
+      const blanks = window.SUB_BLANKS || [];
+      const sel = document.getElementById('filterCheatGroup');
+      const tbody = document.getElementById('cheatBody');
+
+      groups.filter(g => g.id !== 'custom').forEach(g => {
+        const o = document.createElement('option');
+        o.value = g.id;
+        o.textContent = g.icon + ' ' + g.name;
+        sel.appendChild(o);
+      });
+
+      function render() {
+        const gid = sel.value || 'all';
+        tbody.innerHTML = '';
+        blanks.filter(b => gid === 'all' || b.group === gid).forEach(b => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>${b.name}</strong></td>
+            <td>${b.w}×${b.h}mm (+${b.bleed}mm)</td>
+            <td style="font-weight:700; color:${b.mirror ? '#4ade80' : '#facc15'};">${b.mirror ? 'YES (Mirror)' : 'NO (Do Not Mirror)'}</td>
+            <td>${b.temp}</td>
+            <td>${b.time}</td>
+            <td>${b.pressure}</td>
+            <td>${b.tip}</td>
+            <td class="no-print"><a class="nav-btn" style="padding:4px 9px; font-size:0.76rem;" href="studio.html?blank=${encodeURIComponent(b.id)}">Design →</a></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      sel.addEventListener('change', render);
+      render();
+    })();
   </script>
 </body>
 </html>
