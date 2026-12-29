@@ -1,104 +1,80 @@
 (function () {
   const groups = window.SUB_GROUPS || [];
   const blanks = window.SUB_BLANKS || [];
-  const groupBtnsEl = document.getElementById('groupBtns');
-  const gridEl = document.getElementById('blankButtonsGrid');
-  const titleEl = document.getElementById('selectedGroupTitle');
-  const countEl = document.getElementById('blankCountBadge');
-  const searchEl = document.getElementById('searchBlanks');
-  const customBox = document.getElementById('customLauncher');
 
-  let activeGroup = 'mugs';
-  let query = '';
+  const groupGrid = document.getElementById('groupButtonsGrid');
+  const blanksGrid = document.getElementById('blanksGrid');
+  const groupTitle = document.getElementById('selectedGroupTitle');
+  const groupCount = document.getElementById('selectedGroupCount');
+  const customCard = document.getElementById('customLauncherCard');
 
-  function countForGroup(gid) {
-    if (gid === 'all') return blanks.length;
-    if (gid === 'custom') return 1;
-    return blanks.filter(b => b.group === gid).length;
-  }
+  let activeGroup = groups[0] ? groups[0].id : 'drinkware';
 
   function renderGroupButtons() {
-    groupBtnsEl.innerHTML = '';
+    groupGrid.innerHTML = '';
     groups.forEach(g => {
+      const count = g.id === 'custom' ? 'Any mm' : `${blanks.filter(b => b.group === g.id).length} blanks`;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'group-btn' + (g.id === activeGroup ? ' active' : '');
+      btn.className = 'group-big-btn' + (g.id === activeGroup ? ' active' : '');
       btn.innerHTML = `
-        <span class="g-icon">${g.icon}</span>
-        <span class="g-name">${g.name}</span>
-        <span class="g-count">${countForGroup(g.id)}</span>
+        <span class="group-icon">${g.icon}</span>
+        <span class="group-title">${g.name}</span>
+        <span class="group-desc">${g.desc}</span>
+        <span class="group-count">${count}</span>
       `;
       btn.addEventListener('click', () => {
         activeGroup = g.id;
-        searchEl.value = '';
-        query = '';
         renderGroupButtons();
-        renderBlankButtons();
+        renderBlanksList();
       });
-      groupBtnsEl.appendChild(btn);
+      groupGrid.appendChild(btn);
     });
   }
 
-  function renderBlankButtons() {
-    gridEl.innerHTML = '';
-    const gObj = groups.find(g => g.id === activeGroup) || groups[0];
-
-    if (activeGroup === 'custom' && !query) {
-      titleEl.textContent = '2. Enter Your Custom Blank Dimensions';
-      countEl.textContent = 'Any mm size';
-      customBox.classList.remove('hidden');
+  function renderBlanksList() {
+    const grp = groups.find(g => g.id === activeGroup) || groups[0];
+    if (activeGroup === 'custom') {
+      customCard.classList.remove('hidden');
+      groupTitle.textContent = `${grp.icon} ${grp.name}`;
+      groupCount.textContent = 'Custom Ruler Dimensions';
+      blanksGrid.innerHTML = '';
       return;
     }
-    customBox.classList.add('hidden');
 
-    const list = blanks.filter(b => {
-      if (query) {
-        return (b.name + ' ' + b.group + ' ' + b.w + 'x' + b.h).toLowerCase().includes(query);
-      }
-      return activeGroup === 'all' ? true : b.group === activeGroup;
-    });
+    customCard.classList.add('hidden');
+    const list = blanks.filter(b => b.group === activeGroup);
+    groupTitle.textContent = `${grp.icon} ${grp.name}`;
+    groupCount.textContent = `${list.length} presets ready`;
 
-    titleEl.textContent = query
-      ? `2. Search Results for "${searchEl.value}"`
-      : `2. Select a Blank in ${gObj.name}`;
-    countEl.textContent = `${list.length} blank${list.length === 1 ? '' : 's'}`;
-
+    blanksGrid.innerHTML = '';
     list.forEach(b => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sel-btn';
-      const mirClass = b.mirror ? 'mir-on' : 'mir-off';
-      const mirTxt = b.mirror ? 'Mirror: ON' : 'Mirror: OFF (Back-Coated)';
-      btn.innerHTML = `
-        <div class="sel-top">
-          <span class="sel-title">${b.name}</span>
-          <span class="sel-arrow">Design →</span>
+      const cutW = b.w + b.bleed * 2;
+      const cutH = b.h + b.bleed * 2;
+      const card = document.createElement('a');
+      card.href = `studio.html?blank=${encodeURIComponent(b.id)}`;
+      card.className = 'blank-item-card';
+      card.innerHTML = `
+        <div class="blank-card-top">
+          <strong>${b.name}</strong>
+          <span class="mirror-tag ${b.mirror ? 'mir-yes' : 'mir-no'}">${b.mirror ? 'Mirror: ON' : 'Mirror: OFF'}</span>
         </div>
-        <div class="sel-meta">
-          <span class="sel-tag">${b.w} × ${b.h} mm (+${b.bleed}mm bleed)</span>
-          <span class="sel-tag ${mirClass}">${mirTxt}</span>
-          <span class="sel-tag">${b.temp} • ${b.time}</span>
-        </div>
+        <div class="blank-dims">Trim: <b>${b.w} × ${b.h} mm</b> • Print w/ Bleed: <b>${cutW} × ${cutH} mm</b></div>
+        <div class="blank-press">🌡️ ${b.temp} • ⏱️ ${b.time} • 🗜️ ${b.pressure}</div>
+        <p class="blank-tip">${b.tip}</p>
+        <span class="blank-cta">Open in 2-Page Studio →</span>
       `;
-      btn.addEventListener('click', () => {
-        window.location.href = `studio.html?blank=${encodeURIComponent(b.id)}`;
-      });
-      gridEl.appendChild(btn);
+      blanksGrid.appendChild(card);
     });
   }
 
-  searchEl.addEventListener('input', () => {
-    query = searchEl.value.trim().toLowerCase();
-    renderBlankButtons();
-  });
-
-  document.getElementById('openCustomBtn').addEventListener('click', () => {
-    const w = Number(document.getElementById('customW').value) || 180;
-    const h = Number(document.getElementById('customH').value) || 130;
-    const bl = Number(document.getElementById('customBleed').value) || 5;
+  document.getElementById('homeLaunchCustomBtn')?.addEventListener('click', () => {
+    const w = Number(document.getElementById('homeCustW').value) || 180;
+    const h = Number(document.getElementById('homeCustH').value) || 130;
+    const bl = Number(document.getElementById('homeCustBleed').value) || 5;
     window.location.href = `studio.html?blank=custom&w=${w}&h=${h}&bleed=${bl}`;
   });
 
   renderGroupButtons();
-  renderBlankButtons();
+  renderBlanksList();
 })();
