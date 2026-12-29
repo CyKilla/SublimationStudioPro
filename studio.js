@@ -1,1277 +1,1377 @@
 (function () {
-  const DPMM = 300 / 25.4; // 11.8110236 px per mm at 300 DPI
-  const blanks = window.SUB_BLANKS || [];
+  const DPI = 300;
+  const MM_TO_PX = DPI / 25.4;
+  const mm2px = mm => Math.round(mm * MM_TO_PX);
 
-  const canvas = document.getElementById('designCanvas');
-  const ctx = canvas.getContext('2d');
+  const FONTS = [
+    { name: 'Cinzel', cat: 'Memorial & Classic' },
+    { name: 'Cormorant Garamond', cat: 'Memorial & Classic' },
+    { name: 'Playfair Display', cat: 'Memorial & Classic' },
+    { name: 'Lora', cat: 'Memorial & Classic' },
+    { name: 'Merriweather', cat: 'Memorial & Classic' },
+    { name: 'EB Garamond', cat: 'Memorial & Classic' },
+    { name: 'Great Vibes', cat: 'Script & Calligraphy' },
+    { name: 'Alex Brush', cat: 'Script & Calligraphy' },
+    { name: 'Dancing Script', cat: 'Script & Calligraphy' },
+    { name: 'Pacifico', cat: 'Script & Calligraphy' },
+    { name: 'Sacramento', cat: 'Script & Calligraphy' },
+    { name: 'Satisfy', cat: 'Script & Calligraphy' },
+    { name: 'Caveat', cat: 'Script & Calligraphy' },
+    { name: 'Bebas Neue', cat: 'Bold & Apparel' },
+    { name: 'Anton', cat: 'Bold & Apparel' },
+    { name: 'Oswald', cat: 'Bold & Apparel' },
+    { name: 'Montserrat', cat: 'Bold & Apparel' },
+    { name: 'Poppins', cat: 'Bold & Apparel' },
+    { name: 'Raleway', cat: 'Bold & Apparel' },
+    { name: 'Archivo Black', cat: 'Bold & Apparel' },
+    { name: 'Righteous', cat: 'Fun, Kids & Pets' },
+    { name: 'Fredoka', cat: 'Fun, Kids & Pets' },
+    { name: 'Lobster', cat: 'Fun, Kids & Pets' },
+    { name: 'Permanent Marker', cat: 'Fun, Kids & Pets' },
+    { name: 'Amatic SC', cat: 'Fun, Kids & Pets' },
+    { name: 'Special Elite', cat: 'Vintage & Stencil' },
+    { name: 'Black Ops One', cat: 'Vintage & Stencil' },
+    { name: 'Orbitron', cat: 'Vintage & Stencil' }
+  ];
 
-  let state = {
-    blankId: 'mug11_full',
-    w: 210,
-    h: 95,
-    bleed: 2,
-    safe: 6,
-    shape: 'rect',
-    type3d: 'mug',
-    shirtZone: 'front',
-    shirtColor: '#f8fafc',
-    mugTrim: '#ffffff',
-    mirror: true,
-    bgMode: 'solid',
-    bgCol1: '#ffffff',
-    bgCol2: '#dbeafe',
-    bgScale: 28,
-    profile: 'mug',
-    bright: 0,
-    contrast: 0,
-    sat: 0,
-    showGuides: true,
-    showSpine: false,
-    layers: [],
-    selectedId: null
+  const PAPERS = {
+    A4: { w: 210, h: 297, name: 'A4 (210 × 297 mm)' },
+    A3: { w: 297, h: 420, name: 'A3 (297 × 420 mm)' },
+    MUG: { w: 240, h: 100, name: 'Pre-Cut Mug Sheet (240 × 100 mm)' }
   };
 
+  const blanks = window.SUB_BLANKS || [];
+  let currentBlank = blanks[0];
+  let bgColor = '#ffffff';
+  let bgTransparent = false;
+  let showGuides = true;
+
+  let layers = [];
+  let selectedId = null;
+  let dragState = null;
+
+  // 3D state
+  let rotY = 0;
+  let rotX = 12;
+  let autoSpin = false;
+  let shirtColor = '#f8fafc';
+  let shirtZone = 'front';
+  let animId = null;
+
+  // Elements
+  const blankSel = document.getElementById('blankSelect');
+  const editCanvas = document.getElementById('designCanvas');
+  const ctx = editCanvas.getContext('2d');
+  const preview3d = document.getElementById('preview3dCanvas');
+  const ctx3d = preview3d.getContext('2d');
+  const sheetCanvas = document.getElementById('sheetCanvas');
+  const ctxSheet = sheetCanvas.getContext('2d');
+
+  // Offscreen clean print canvas (no guides)
+  const cleanCanvas = document.createElement('canvas');
+  const cleanCtx = cleanCanvas.getContext('2d');
+
   function uid() {
-    return 'ly_' + Math.random().toString(36).slice(2, 9);
+    return 'lyr_' + Math.random().toString(36).slice(2, 9);
   }
 
-  function totalWmm() { return state.w + state.bleed * 2; }
-  function totalHmm() { return state.h + state.bleed * 2; }
+  function populateBlankDropdown() {
+    blankSel.innerHTML = '';
+    const groups = window.SUB_GROUPS || [];
+    groups.forEach(g => {
+      if (g.id === 'all' || g.id === 'custom') return;
+      const og = document.createElement('optgroup');
+      og.label = `${g.icon} ${g.name}`;
+      blanks.filter(b => b.group === g.id).forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = `${b.name} (${b.w}×${b.h}mm)`;
+        og.appendChild(opt);
+      });
+      blankSel.appendChild(og);
+    });
+    const custOpt = document.createElement('option');
+    custOpt.value = 'custom';
+    custOpt.textContent = '📐 Custom Blank Dimensions...';
+    blankSel.appendChild(custOpt);
+  }
 
-  // Populate blank dropdown
-  const blankSel = document.getElementById('blankSelect');
-  blanks.forEach(b => {
-    const opt = document.createElement('option');
-    opt.value = b.id;
-    opt.textContent = `${b.name} (${b.w}×${b.h}mm)`;
-    blankSel.appendChild(opt);
-  });
-  const custOpt = document.createElement('option');
-  custOpt.value = 'custom';
-  custOpt.textContent = 'Custom Blank Dimensions (mm)';
-  blankSel.appendChild(custOpt);
+  function populateFontSelect() {
+    const sel = document.getElementById('txtFont');
+    if (!sel) return;
+    sel.innerHTML = '';
+    const cats = [...new Set(FONTS.map(f => f.cat))];
+    cats.forEach(c => {
+      const og = document.createElement('optgroup');
+      og.label = c;
+      FONTS.filter(f => f.cat === c).forEach(f => {
+        const o = document.createElement('option');
+        o.value = f.name;
+        o.textContent = f.name;
+        og.appendChild(o);
+      });
+      sel.appendChild(og);
+    });
+  }
 
-  function applyBlank(id, customDims) {
-    const b = blanks.find(x => x.id === id);
-    if (b) {
-      state.blankId = b.id;
-      state.w = b.w;
-      state.h = b.h;
-      state.bleed = b.bleed;
-      state.safe = b.safe;
-      state.shape = b.shape || 'rect';
-      state.type3d = b.type3d || 'mug';
-      if (b.shirtZone) state.shirtZone = b.shirtZone;
-      state.mirror = b.mirror;
-      state.profile = b.profile || 'mug';
-      document.getElementById('activeBlankHeader').textContent =
-        `${b.name} — Cut ${b.w}×${b.h}mm (+${b.bleed}mm bleed)`;
-      document.getElementById('pressRecipeBox').innerHTML =
-        `<strong>Press:</strong> ${b.temp} for ${b.time} (${b.pressure})<br>${b.tip}`;
+  function parseQueryBlank() {
+    const p = new URLSearchParams(window.location.search);
+    const bid = p.get('blank');
+    if (bid === 'custom') {
+      const w = Number(p.get('w')) || 180;
+      const h = Number(p.get('h')) || 130;
+      const bl = Number(p.get('bleed')) || 5;
+      currentBlank = {
+        id: 'custom', group: 'custom', name: `Custom Blank (${w}×${h}mm)`,
+        w, h, bleed: bl, safe: Math.max(5, bl + 4),
+        shape: 'rect', type3d: 'metal', mirror: true,
+        temp: '190°C', time: '60s', pressure: 'Medium', profile: 'mug',
+        tip: 'Verify mirror & coating side on your supplier blank before pressing.'
+      };
+      blankSel.value = 'custom';
+      document.getElementById('customDimsBar').classList.remove('hidden');
+      document.getElementById('custW').value = w;
+      document.getElementById('custH').value = h;
+      document.getElementById('custBleed').value = bl;
+    } else if (bid) {
+      const found = blanks.find(b => b.id === bid);
+      if (found) {
+        currentBlank = found;
+        blankSel.value = found.id;
+      }
+    }
+    applyBlankSettings();
+  }
+
+  function applyBlankSettings() {
+    const totalWmm = currentBlank.w + currentBlank.bleed * 2;
+    const totalHmm = currentBlank.h + currentBlank.bleed * 2;
+    editCanvas.width = mm2px(totalWmm);
+    editCanvas.height = mm2px(totalHmm);
+    cleanCanvas.width = editCanvas.width;
+    cleanCanvas.height = editCanvas.height;
+
+    const mirChk = document.getElementById('mirrorToggle');
+    if (mirChk) mirChk.checked = !!currentBlank.mirror;
+
+    const profSel = document.getElementById('substrateProfile');
+    if (profSel && currentBlank.profile) profSel.value = currentBlank.profile;
+
+    // Recipe banner
+    document.getElementById('recipeInfo').innerHTML =
+      `<strong>${currentBlank.name}</strong> • Cut: ${totalWmm}×${totalHmm}mm (Trim ${currentBlank.w}×${currentBlank.h}mm) • ` +
+      `<span class="badge-temp">${currentBlank.temp} @ ${currentBlank.time} (${currentBlank.pressure})</span> • ` +
+      `Mirror: <strong>${currentBlank.mirror ? 'YES' : 'NO (Back-coated)'}</strong>`;
+    document.getElementById('recipeTip').textContent = '💡 ' + currentBlank.tip;
+
+    // T-shirt bar visibility & auto camera jump
+    const shirtBar = document.getElementById('tshirt3dBar');
+    if (currentBlank.type3d === 'tshirt') {
+      shirtBar.classList.remove('hidden');
+      shirtZone = currentBlank.shirtZone || 'front';
+      document.getElementById('shirtZoneSelect').value = shirtZone;
+      jumpCameraForZone(shirtZone);
+      if (currentBlank.profile === 'fabric') {
+        bgTransparent = true;
+        document.getElementById('bgTransparentChk').checked = true;
+      }
     } else {
-      state.blankId = 'custom';
-      state.w = (customDims && customDims.w) || Number(document.getElementById('inpW').value) || 180;
-      state.h = (customDims && customDims.h) || Number(document.getElementById('inpH').value) || 130;
-      state.bleed = (customDims && customDims.bleed !== undefined) ? customDims.bleed : 5;
-      state.safe = 10;
-      state.shape = 'rect';
-      state.type3d = 'metal';
-      state.mirror = true;
-      document.getElementById('activeBlankHeader').textContent =
-        `Custom Blank — ${state.w}×${state.h}mm (+${state.bleed}mm bleed)`;
-      document.getElementById('pressRecipeBox').innerHTML =
-        `<strong>Custom Blank:</strong> Check supplier film & mirror setting before pressing.`;
+      shirtBar.classList.add('hidden');
+      rotY = 0;
     }
 
-    blankSel.value = state.blankId;
-    document.getElementById('inpW').value = state.w;
-    document.getElementById('inpH').value = state.h;
-    document.getElementById('inpBleed').value = state.bleed;
-    document.getElementById('subProfile').value = state.profile;
-    document.getElementById('mirrorExportChk').checked = state.mirror;
-
-    const mirEl = document.getElementById('mirrorNotice');
-    if (state.mirror) {
-      mirEl.textContent = '✓ Surface Transfer: Mirror ON automatically for printing.';
-      mirEl.style.borderColor = '#22c55e';
-      mirEl.style.color = '#bbf7d0';
-    } else {
-      mirEl.textContent = '⚠ Back-Coated Glass/Acrylic: Mirror OFF (viewed through front!).';
-      mirEl.style.borderColor = '#f59e0b';
-      mirEl.style.color = '#fde68a';
-    }
-
-    // Show/hide T-Shirt vs Mug 3D toolbars
-    const tsCtrl = document.getElementById('tshirtControls');
-    const mugCtrl = document.getElementById('mugControls');
-    if (state.type3d === 'tshirt') {
-      tsCtrl.classList.remove('hidden');
-      mugCtrl.classList.add('hidden');
-      document.getElementById('shirtZoneSelect').value = state.shirtZone;
-      setShirtCamera(state.shirtZone);
-    } else {
-      tsCtrl.classList.add('hidden');
-      if (state.type3d === 'mug') mugCtrl.classList.remove('hidden');
-      else mugCtrl.classList.add('hidden');
-    }
-
-    resizeCanvas();
-    rebuild3DMesh();
     renderAll();
   }
 
-  function resizeCanvas() {
-    canvas.width = Math.round(totalWmm() * DPMM);
-    canvas.height = Math.round(totalHmm() * DPMM);
-    document.getElementById('canvasDimReadout').textContent =
-      `Print File: ${totalWmm()}×${totalHmm()}mm (${canvas.width}×${canvas.height}px @ 300 DPI)`;
+  function jumpCameraForZone(zone) {
+    autoSpin = false;
+    if (zone === 'front' || zone === 'pocket') rotY = 0;
+    else if (zone === 'back') rotY = 180;
+    else if (zone === 'left_sleeve') rotY = -90;
+    else if (zone === 'right_sleeve') rotY = 90;
   }
 
-  // Shape paths
-  function traceMaskPath(c, shape, x, y, w, h) {
+  // Shape path helper
+  function buildShapePath(c, x, y, w, h, shape) {
     c.beginPath();
     if (shape === 'circle') {
       c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
     } else if (shape === 'rounded') {
-      const r = Math.min(w, h) * 0.12;
-      c.moveTo(x + r, y);
-      c.arcTo(x + w, y, x + w, y + h, r);
-      c.arcTo(x + w, y + h, x, y + h, r);
-      c.arcTo(x, y + h, x, y, r);
-      c.arcTo(x, y, x + w, y, r);
-    } else if (shape === 'heart') {
-      const topCurve = h * 0.28;
-      c.moveTo(x + w / 2, y + h * 0.94);
-      c.bezierCurveTo(x + w * 0.05, y + h * 0.62, x, y + topCurve, x + w * 0.26, y + h * 0.08);
-      c.bezierCurveTo(x + w * 0.42, y + h * 0.08, x + w / 2, y + h * 0.22, x + w / 2, y + h * 0.26);
-      c.bezierCurveTo(x + w / 2, y + h * 0.22, x + w * 0.58, y + h * 0.08, x + w * 0.74, y + h * 0.08);
-      c.bezierCurveTo(x + w, y + topCurve, x + w * 0.95, y + h * 0.62, x + w / 2, y + h * 0.94);
+      const r = Math.min(w, h) * 0.1;
+      c.roundRect(x, y, w, h, r);
     } else if (shape === 'arch') {
       const r = w / 2;
       c.moveTo(x, y + h);
-      c.lineTo(x, y + Math.min(r, h * 0.45));
-      c.quadraticCurveTo(x, y, x + w / 2, y);
-      c.quadraticCurveTo(x + w, y, x + w, y + Math.min(r, h * 0.45));
+      c.lineTo(x, y + r);
+      c.arc(x + r, y + r, r, Math.PI, 0, false);
       c.lineTo(x + w, y + h);
       c.closePath();
-    } else if (shape === 'diamond') {
-      c.moveTo(x + w / 2, y);
-      c.lineTo(x + w, y + h / 2);
-      c.lineTo(x + w / 2, y + h);
-      c.lineTo(x, y + h / 2);
-      c.closePath();
-    } else if (shape === 'star') {
-      const cx = x + w / 2, cy = y + h / 2, outer = Math.min(w, h) / 2, inner = outer * 0.44;
-      for (let i = 0; i < 10; i++) {
-        const rad = i % 2 === 0 ? outer : inner;
-        const ang = (i * Math.PI) / 5 - Math.PI / 2;
-        const px = cx + Math.cos(ang) * rad;
-        const py = cy + Math.sin(ang) * rad;
-        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-      }
+    } else if (shape === 'heart') {
+      const topCurve = h * 0.28;
+      c.moveTo(x + w / 2, y + h * 0.95);
+      c.bezierCurveTo(x + w * 0.05, y + h * 0.62, x, y + topCurve, x + w * 0.25, y + h * 0.08);
+      c.bezierCurveTo(x + w * 0.42, y + h * 0.08, x + w / 2, y + h * 0.22, x + w / 2, y + h * 0.26);
+      c.bezierCurveTo(x + w / 2, y + h * 0.22, x + w * 0.58, y + h * 0.08, x + w * 0.75, y + h * 0.08);
+      c.bezierCurveTo(x + w, y + topCurve, x + w * 0.95, y + h * 0.62, x + w / 2, y + h * 0.95);
       c.closePath();
     } else {
       c.rect(x, y, w, h);
     }
   }
 
-  function getFilterString() {
-    let b = 100 + Number(state.bright);
-    let ct = 100 + Number(state.contrast);
-    let s = 100 + Number(state.sat);
-    if (state.profile === 'mug') { ct += 6; s += 14; }
-    else if (state.profile === 'glass') { b += 8; ct -= 4; s += 10; }
-    else if (state.profile === 'slate') { b += 4; ct += 10; s += 15; }
-    else if (state.profile === 'fabric') { ct += 5; s += 18; }
-    return `brightness(${b}%) contrast(${ct}%) saturate(${s}%)`;
+  // Substrate Color Boost filter string
+  function getBoostFilter() {
+    const prof = document.getElementById('substrateProfile').value;
+    if (prof === 'mug') return 'contrast(1.06) saturate(1.12)';
+    if (prof === 'slate') return 'brightness(1.06) contrast(1.12) saturate(1.18)';
+    if (prof === 'glass') return 'brightness(1.04) contrast(1.08) saturate(1.14)';
+    if (prof === 'fabric') return 'contrast(1.08) saturate(1.16)';
+    return 'none';
   }
 
-  function drawBackground(c, W, H) {
-    c.save();
-    if (state.bgMode === 'solid') {
-      c.fillStyle = state.bgCol1;
-      c.fillRect(0, 0, W, H);
-    } else if (state.bgMode === 'linear') {
-      const g = c.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, state.bgCol1);
-      g.addColorStop(1, state.bgCol2);
-      c.fillStyle = g;
-      c.fillRect(0, 0, W, H);
-    } else if (state.bgMode === 'radial') {
-      const g = c.createRadialGradient(W / 2, H / 2, W * 0.05, W / 2, H / 2, Math.max(W, H) * 0.65);
-      g.addColorStop(0, state.bgCol1);
-      g.addColorStop(1, state.bgCol2);
-      c.fillStyle = g;
-      c.fillRect(0, 0, W, H);
-    } else {
-      c.fillStyle = state.bgCol1;
-      c.fillRect(0, 0, W, H);
-      const step = state.bgScale * 3.5;
-      c.fillStyle = state.bgCol2;
-      if (state.bgMode === 'stripes') {
-        for (let x = 0; x < W; x += step * 2) c.fillRect(x, 0, step, H);
-      } else if (state.bgMode === 'check') {
-        c.globalAlpha = 0.55;
-        for (let x = 0; x < W; x += step * 2) c.fillRect(x, 0, step, H);
-        for (let y = 0; y < H; y += step * 2) c.fillRect(0, y, W, step);
-      } else if (state.bgMode === 'dots') {
-        for (let y = step / 2; y < H; y += step) {
-          for (let x = step / 2; x < W; x += step) {
-            c.beginPath();
-            c.arc(x, y, step * 0.24, 0, Math.PI * 2);
-            c.fill();
-          }
+  function drawArtworkTo(targetCtx, includeGuides) {
+    const W = editCanvas.width;
+    const H = editCanvas.height;
+    targetCtx.clearRect(0, 0, W, H);
+
+    targetCtx.save();
+    if (!includeGuides) {
+      targetCtx.filter = getBoostFilter();
+    }
+
+    if (!bgTransparent) {
+      targetCtx.fillStyle = bgColor;
+      targetCtx.fillRect(0, 0, W, H);
+    } else if (includeGuides) {
+      // subtle checkerboard for editor only
+      const sq = 40;
+      for (let py = 0; py < H; py += sq) {
+        for (let px = 0; px < W; px += sq) {
+          targetCtx.fillStyle = ((px / sq + py / sq) % 2 === 0) ? '#f1f5f9' : '#cbd5e1';
+          targetCtx.fillRect(px, py, sq, sq);
         }
       }
     }
-    c.restore();
-  }
 
-  function drawLayers(c, W, H, includeSelection) {
-    const filterCss = getFilterString();
+    layers.forEach(l => {
+      targetCtx.save();
+      targetCtx.globalAlpha = l.opacity ?? 1;
+      targetCtx.translate(l.x, l.y);
+      targetCtx.rotate(((l.rotation || 0) * Math.PI) / 180);
 
-    state.layers.forEach(ly => {
-      c.save();
-      const cx = ly.x * W;
-      const cy = ly.y * H;
-      c.translate(cx, cy);
-      c.rotate(((ly.rot || 0) * Math.PI) / 180);
-
-      if (ly.type === 'photo' && ly.img) {
-        const baseScale = Math.min(W / ly.img.width, H / ly.img.height);
-        const dw = ly.img.width * baseScale * (ly.scale / 100);
-        const dh = ly.img.height * baseScale * (ly.scale / 100);
-
-        const off = document.createElement('canvas');
-        off.width = Math.max(2, Math.round(dw));
-        off.height = Math.max(2, Math.round(dh));
-        const oc = off.getContext('2d');
-
-        if (ly.feather > 0) {
-          const pad = ly.feather * 2.5;
-          oc.save();
-          oc.filter = `blur(${ly.feather}px)`;
-          traceMaskPath(oc, ly.mask === 'none' ? 'rect' : ly.mask, pad, pad, off.width - pad * 2, off.height - pad * 2);
-          oc.fillStyle = '#000';
-          oc.fill();
-          oc.restore();
-          oc.globalCompositeOperation = 'source-in';
-        } else if (ly.mask && ly.mask !== 'none') {
-          traceMaskPath(oc, ly.mask, 0, 0, off.width, off.height);
-          oc.clip();
-        }
-
-        oc.filter = filterCss;
-        oc.drawImage(ly.img, 0, 0, off.width, off.height);
-        c.drawImage(off, -dw / 2, -dh / 2, dw, dh);
-
-        if (ly.borderW > 0 && ly.feather === 0) {
-          c.strokeStyle = ly.borderCol || '#ffffff';
-          c.lineWidth = ly.borderW * 2;
-          traceMaskPath(c, ly.mask === 'none' ? 'rect' : ly.mask, -dw / 2, -dh / 2, dw, dh);
-          c.stroke();
-        }
-
-        if (includeSelection && ly.id === state.selectedId) {
-          c.strokeStyle = '#38bdf8';
-          c.lineWidth = 4;
-          c.setLineDash([12, 8]);
-          c.strokeRect(-dw / 2, -dh / 2, dw, dh);
-        }
-      } else if (ly.type === 'text') {
-        const pxSize = Math.round(ly.size * (DPMM * 0.42));
-        c.font = `700 ${pxSize}px ${ly.font}`;
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-
-        if (ly.shadow) {
-          c.shadowColor = 'rgba(0,0,0,0.48)';
-          c.shadowBlur = pxSize * 0.16;
-          c.shadowOffsetX = pxSize * 0.06;
-          c.shadowOffsetY = pxSize * 0.06;
-        }
-
-        const lines = (ly.text || '').split('\n');
-        const track = (ly.track || 0) * 2;
-        const curveDeg = Number(ly.curve) || 0;
-
-        if (Math.abs(curveDeg) < 2) {
-          const lineH = pxSize * 1.22;
-          const startY = -((lines.length - 1) * lineH) / 2;
-          lines.forEach((ln, idx) => {
-            const yy = startY + idx * lineH;
-            drawTrackedLine(c, ln, 0, yy, track, ly.fill, ly.stroke, ly.strokeW * 2.2);
-          });
+      if (l.type === 'image' && l.img) {
+        const iw = l.img.width * l.scale;
+        const ih = l.img.height * l.scale;
+        if (l.feather > 0) {
+          drawFeatheredImage(targetCtx, l.img, -iw / 2, -ih / 2, iw, ih, l.feather);
         } else {
-          // Curved / arched text (combines with outer rotation!)
-          const txt = lines.join(' ');
-          const chars = Array.from(txt);
-          const widths = chars.map(ch => c.measureText(ch).width + track);
-          const totalAdv = widths.reduce((a, b) => a + b, 0);
-          const sweepRad = (Math.abs(curveDeg) * Math.PI) / 180;
-          const radius = Math.max(pxSize * 1.2, totalAdv / sweepRad);
-          const topArch = curveDeg < 0;
-
-          c.save();
-          if (topArch) {
-            c.translate(0, radius);
-            let ang = -sweepRad / 2;
-            chars.forEach((ch, i) => {
-              const half = (widths[i] / totalAdv) * (sweepRad / 2);
-              ang += half;
-              c.save();
-              c.rotate(ang);
-              if (ly.strokeW > 0) {
-                c.lineWidth = ly.strokeW * 2.2;
-                c.strokeStyle = ly.stroke;
-                c.lineJoin = 'round';
-                c.strokeText(ch, 0, -radius);
-              }
-              c.fillStyle = ly.fill;
-              c.fillText(ch, 0, -radius);
-              c.restore();
-              ang += half;
-            });
-          } else {
-            c.translate(0, -radius);
-            let ang = sweepRad / 2;
-            chars.forEach((ch, i) => {
-              const half = (widths[i] / totalAdv) * (sweepRad / 2);
-              ang -= half;
-              c.save();
-              c.rotate(ang);
-              if (ly.strokeW > 0) {
-                c.lineWidth = ly.strokeW * 2.2;
-                c.strokeStyle = ly.stroke;
-                c.lineJoin = 'round';
-                c.strokeText(ch, 0, radius);
-              }
-              c.fillStyle = ly.fill;
-              c.fillText(ch, 0, radius);
-              c.restore();
-              ang -= half;
-            });
-          }
-          c.restore();
+          targetCtx.drawImage(l.img, -iw / 2, -ih / 2, iw, ih);
         }
-
-        if (includeSelection && ly.id === state.selectedId) {
-          c.shadowColor = 'transparent';
-          c.strokeStyle = '#38bdf8';
-          c.lineWidth = 3;
-          c.setLineDash([10, 6]);
-          const approxW = Math.max(140, c.measureText(lines[0] || 'Text').width + 50);
-          const approxH = pxSize * lines.length * 1.35 + 30;
-          c.strokeRect(-approxW / 2, -approxH / 2, approxW, approxH);
-        }
+      } else if (l.type === 'text') {
+        drawTextLayer(targetCtx, l);
       }
-      c.restore();
+      targetCtx.restore();
     });
+    targetCtx.restore();
+
+    if (includeGuides && showGuides) {
+      const bleedPx = mm2px(currentBlank.bleed);
+      const safePx = mm2px(currentBlank.bleed + currentBlank.safe);
+      const trimW = mm2px(currentBlank.w);
+      const trimH = mm2px(currentBlank.h);
+      const safeW = mm2px(currentBlank.w - currentBlank.safe * 2);
+      const safeH = mm2px(currentBlank.h - currentBlank.safe * 2);
+
+      // Dim outside trim slightly
+      targetCtx.save();
+      targetCtx.strokeStyle = '#ef4444';
+      targetCtx.lineWidth = Math.max(3, W * 0.003);
+      targetCtx.setLineDash([18, 12]);
+      buildShapePath(targetCtx, bleedPx, bleedPx, trimW, trimH, currentBlank.shape);
+      targetCtx.stroke();
+
+      targetCtx.strokeStyle = '#22c55e';
+      targetCtx.lineWidth = Math.max(2, W * 0.0022);
+      targetCtx.setLineDash([10, 10]);
+      if (safeW > 10 && safeH > 10) {
+        buildShapePath(targetCtx, safePx, safePx, safeW, safeH, currentBlank.shape);
+        targetCtx.stroke();
+      }
+
+      // Spine guide for notebook wrap
+      if (currentBlank.id === 'notebook_wrap') {
+        const spineW = mm2px(15);
+        targetCtx.strokeStyle = '#38bdf8';
+        targetCtx.setLineDash([12, 8]);
+        targetCtx.strokeRect(W / 2 - spineW / 2, bleedPx, spineW, trimH);
+      }
+      targetCtx.restore();
+
+      // Selected highlight box
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel) {
+        targetCtx.save();
+        targetCtx.translate(sel.x, sel.y);
+        targetCtx.rotate(((sel.rotation || 0) * Math.PI) / 180);
+        const box = getLayerBox(sel);
+        targetCtx.strokeStyle = '#38bdf8';
+        targetCtx.lineWidth = Math.max(3, W * 0.003);
+        targetCtx.strokeRect(-box.w / 2 - 12, -box.h / 2 - 12, box.w + 24, box.h + 24);
+        targetCtx.restore();
+      }
+    }
   }
 
-  function drawTrackedLine(c, text, x, y, track, fill, stroke, strokeW) {
-    if (!track) {
-      if (strokeW > 0) {
-        c.lineWidth = strokeW;
-        c.strokeStyle = stroke;
-        c.lineJoin = 'round';
-        c.strokeText(text, x, y);
-      }
-      c.fillStyle = fill;
-      c.fillText(text, x, y);
-      return;
-    }
-    const chars = Array.from(text);
-    const widths = chars.map(ch => c.measureText(ch).width);
-    const total = widths.reduce((a, b) => a + b, 0) + track * Math.max(0, chars.length - 1);
-    let curX = x - total / 2;
-    c.textAlign = 'left';
-    chars.forEach((ch, i) => {
-      if (strokeW > 0) {
-        c.lineWidth = strokeW;
-        c.strokeStyle = stroke;
-        c.lineJoin = 'round';
-        c.strokeText(ch, curX, y);
-      }
-      c.fillStyle = fill;
-      c.fillText(ch, curX, y);
-      curX += widths[i] + track;
-    });
+  function drawFeatheredImage(c, img, x, y, w, h, featherPct) {
+    const tmp = document.createElement('canvas');
+    tmp.width = Math.max(1, Math.round(w));
+    tmp.height = Math.max(1, Math.round(h));
+    const tc = tmp.getContext('2d');
+    tc.drawImage(img, 0, 0, tmp.width, tmp.height);
+    tc.globalCompositeOperation = 'destination-in';
+    const r = Math.min(tmp.width, tmp.height) / 2;
+    const inner = r * Math.max(0.1, 1 - featherPct / 100);
+    const g = tc.createRadialGradient(tmp.width / 2, tmp.height / 2, inner, tmp.width / 2, tmp.height / 2, r);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    tc.fillStyle = g;
+    tc.fillRect(0, 0, tmp.width, tmp.height);
+    c.drawImage(tmp, x, y);
+  }
+
+  function drawTextLayer(c, l) {
+    const pxSize = mm2px(l.sizeMm || 12);
+    const weight = l.bold ? '700' : '400';
+    c.font = `${weight} ${pxSize}px "${l.font}", sans-serif`;
     c.textAlign = 'center';
-  }
+    c.textBaseline = 'middle';
+    const spacingPx = (l.letterSpacing || 0) * (pxSize * 0.04);
 
-  function drawGuides(c, W, H) {
-    const blPx = state.bleed * DPMM;
-    const sfPx = (state.bleed + state.safe) * DPMM;
-
-    c.save();
-    // Red outer bleed border
-    c.strokeStyle = '#ef4444';
-    c.lineWidth = Math.max(3, W * 0.0025);
-    c.strokeRect(2, 2, W - 4, H - 4);
-
-    // Cyan blank cut line
-    c.strokeStyle = '#38bdf8';
-    c.lineWidth = Math.max(3, W * 0.0025);
-    c.setLineDash([16, 10]);
-    traceMaskPath(c, state.shape, blPx, blPx, W - blPx * 2, H - blPx * 2);
-    c.stroke();
-
-    // Green safe zone
-    c.strokeStyle = '#22c55e';
-    c.setLineDash([8, 8]);
-    traceMaskPath(c, state.shape, sfPx, sfPx, W - sfPx * 2, H - sfPx * 2);
-    c.stroke();
-
-    // Optional Centre Spine Guide (15mm spine band + centre line)
-    if (state.showSpine) {
-      const spineW = 15 * DPMM;
-      c.fillStyle = 'rgba(245, 158, 11, 0.14)';
-      c.fillRect(W / 2 - spineW / 2, 0, spineW, H);
-      c.strokeStyle = '#f59e0b';
-      c.setLineDash([12, 6]);
-      c.beginPath();
-      c.moveTo(W / 2 - spineW / 2, 0); c.lineTo(W / 2 - spineW / 2, H);
-      c.moveTo(W / 2, 0); c.lineTo(W / 2, H);
-      c.moveTo(W / 2 + spineW / 2, 0); c.lineTo(W / 2 + spineW / 2, H);
-      c.stroke();
+    if (l.shadow) {
+      c.shadowColor = 'rgba(0,0,0,0.45)';
+      c.shadowBlur = pxSize * 0.14;
+      c.shadowOffsetX = pxSize * 0.05;
+      c.shadowOffsetY = pxSize * 0.05;
     }
-    c.restore();
-  }
 
-  // Clean artwork canvas (no guides) for 3D texture & 300 DPI export
-  const cleanCanvas = document.createElement('canvas');
-  function buildCleanArtwork(mirrored) {
-    cleanCanvas.width = canvas.width;
-    cleanCanvas.height = canvas.height;
-    const cc = cleanCanvas.getContext('2d');
-    cc.save();
-    if (mirrored) {
-      cc.translate(cleanCanvas.width, 0);
-      cc.scale(-1, 1);
-    }
-    drawBackground(cc, cleanCanvas.width, cleanCanvas.height);
-    drawLayers(cc, cleanCanvas.width, cleanCanvas.height, false);
-    cc.restore();
-    return cleanCanvas;
-  }
+    const lines = String(l.text || '').split('\n');
+    const curve = Number(l.curve || 0);
 
-  function renderAll() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    drawBackground(ctx, canvas.width, canvas.height);
-    drawLayers(ctx, canvas.width, canvas.height, true);
-    if (state.showGuides) drawGuides(ctx, canvas.width, canvas.height);
-    update3DTexture();
-  }
-
-  // Layer UI & Selection
-  function renderLayerList() {
-    const list = document.getElementById('layerList');
-    list.innerHTML = '';
-    [...state.layers].reverse().forEach(ly => {
-      const div = document.createElement('div');
-      div.className = 'layer-item' + (ly.id === state.selectedId ? ' active' : '');
-      const label = ly.type === 'photo'
-        ? `📷 Photo (${ly.mask})`
-        : `🔤 "${(ly.text || '').slice(0, 18)}" (${ly.rot || 0}°)`;
-      div.innerHTML = `<span>${label}</span><span>Select</span>`;
-      div.addEventListener('click', () => {
-        state.selectedId = ly.id;
-        syncInspector();
-        renderLayerList();
-        renderAll();
+    if (Math.abs(curve) < 2) {
+      const lineH = pxSize * 1.2;
+      const startY = -((lines.length - 1) * lineH) / 2;
+      lines.forEach((line, idx) => {
+        const y = startY + idx * lineH;
+        drawSpacedString(c, line, 0, y, spacingPx, l);
       });
-      list.appendChild(div);
-    });
-    syncInspector();
-  }
+    } else {
+      // Curved / Arched text
+      const str = lines.join(' ');
+      const radius = Math.max(pxSize * 1.6, (110 - Math.abs(curve)) * (pxSize * 0.14) + pxSize * 1.5);
+      const chars = [...str];
+      const widths = chars.map(ch => c.measureText(ch).width + spacingPx);
+      const totalW = widths.reduce((a, b) => a + b, 0) - spacingPx;
 
-  function getSelectedLayer() {
-    return state.layers.find(l => l.id === state.selectedId) || null;
-  }
-
-  function syncInspector() {
-    const ly = getSelectedLayer();
-    const pBox = document.getElementById('photoInspector');
-    const tBox = document.getElementById('textInspector');
-    pBox.classList.add('hidden');
-    tBox.classList.add('hidden');
-    if (!ly) return;
-
-    if (ly.type === 'photo') {
-      pBox.classList.remove('hidden');
-      document.getElementById('phScale').value = ly.scale;
-      document.getElementById('phRot').value = ly.rot || 0;
-      document.getElementById('phMask').value = ly.mask || 'none';
-      document.getElementById('phFeather').value = ly.feather || 0;
-      document.getElementById('phBorderW').value = ly.borderW || 0;
-      document.getElementById('phBorderCol').value = ly.borderCol || '#ffffff';
-    } else if (ly.type === 'text') {
-      tBox.classList.remove('hidden');
-      document.getElementById('txContent').value = ly.text;
-      document.getElementById('txFont').value = ly.font;
-      document.getElementById('txSize').value = ly.size;
-      document.getElementById('txTrack').value = ly.track || 0;
-      document.getElementById('txRot').value = ly.rot || 0;
-      document.getElementById('txRotVal').textContent = `${ly.rot || 0}°`;
-      document.getElementById('txCurve').value = ly.curve || 0;
-      document.getElementById('txCurveVal').textContent = `${ly.curve || 0}°`;
-      document.getElementById('txFill').value = ly.fill;
-      document.getElementById('txStroke').value = ly.stroke;
-      document.getElementById('txStrokeW').value = ly.strokeW || 0;
-      document.getElementById('txShadow').checked = !!ly.shadow;
-    }
-  }
-
-  // Add Photos
-  document.getElementById('addPhotoBtn').addEventListener('click', () => {
-    document.getElementById('photoInput').click();
-  });
-  document.getElementById('photoInput').addEventListener('change', e => {
-    const files = Array.from(e.target.files || []);
-    files.forEach((file, idx) => {
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const offset = (files.length > 1) ? (idx - (files.length - 1) / 2) * 0.22 : 0;
-          const id = uid();
-          state.layers.push({
-            id,
-            type: 'photo',
-            src: ev.target.result,
-            img,
-            x: 0.5 + offset,
-            y: 0.5,
-            scale: files.length > 1 ? 52 : 95,
-            rot: 0,
-            mask: 'none',
-            feather: 0,
-            borderW: 0,
-            borderCol: '#ffffff'
-          });
-          state.selectedId = id;
-          renderLayerList();
-          renderAll();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-    e.target.value = '';
-  });
-
-  // Add Text
-  document.getElementById('addTextBtn').addEventListener('click', () => {
-    const id = uid();
-    state.layers.push({
-      id,
-      type: 'text',
-      text: 'Your Custom Text',
-      font: "'Great Vibes', cursive",
-      size: 36,
-      track: 0,
-      rot: 0,
-      curve: 0,
-      fill: '#111827',
-      stroke: '#ffffff',
-      strokeW: 3,
-      shadow: false,
-      x: 0.5,
-      y: 0.5
-    });
-    state.selectedId = id;
-    renderLayerList();
-    renderAll();
-  });
-
-  // Layer Up/Down/Delete
-  document.getElementById('layerUpBtn').addEventListener('click', () => {
-    const i = state.layers.findIndex(l => l.id === state.selectedId);
-    if (i >= 0 && i < state.layers.length - 1) {
-      [state.layers[i], state.layers[i + 1]] = [state.layers[i + 1], state.layers[i]];
-      renderLayerList(); renderAll();
-    }
-  });
-  document.getElementById('layerDownBtn').addEventListener('click', () => {
-    const i = state.layers.findIndex(l => l.id === state.selectedId);
-    if (i > 0) {
-      [state.layers[i], state.layers[i - 1]] = [state.layers[i - 1], state.layers[i]];
-      renderLayerList(); renderAll();
-    }
-  });
-  document.getElementById('layerDelBtn').addEventListener('click', () => {
-    state.layers = state.layers.filter(l => l.id !== state.selectedId);
-    state.selectedId = state.layers.length ? state.layers[state.layers.length - 1].id : null;
-    renderLayerList(); renderAll();
-  });
-
-  // Collage Quick Layouts
-  document.querySelectorAll('[data-collage]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const photos = state.layers.filter(l => l.type === 'photo');
-      if (!photos.length) return;
-      const mode = btn.dataset.collage;
-      if (mode === 'single') {
-        photos[0].x = 0.5; photos[0].y = 0.5; photos[0].scale = 105;
-      } else if (mode === 'split2') {
-        photos.slice(0, 2).forEach((p, i) => { p.x = i === 0 ? 0.27 : 0.73; p.y = 0.5; p.scale = 68; });
-      } else if (mode === 'split3') {
-        photos.slice(0, 3).forEach((p, i) => { p.x = 0.2 + i * 0.3; p.y = 0.5; p.scale = 54; });
-      } else if (mode === 'grid4') {
-        const pos = [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]];
-        photos.slice(0, 4).forEach((p, i) => { p.x = pos[i][0]; p.y = pos[i][1]; p.scale = 50; });
+      if (curve > 0) {
+        // Smile / Top arch
+        let angle = -totalW / (2 * radius);
+        c.save();
+        c.translate(0, radius);
+        chars.forEach((ch, i) => {
+          const cw = widths[i];
+          const half = (cw - spacingPx) / (2 * radius);
+          angle += half;
+          c.save();
+          c.rotate(angle);
+          c.translate(0, -radius);
+          paintGlyph(c, ch, 0, 0, pxSize, l);
+          c.restore();
+          angle += half + spacingPx / radius;
+        });
+        c.restore();
+      } else {
+        // Bottom arch (upwards smile)
+        let angle = totalW / (2 * radius);
+        c.save();
+        c.translate(0, -radius);
+        chars.forEach((ch, i) => {
+          const cw = widths[i];
+          const half = (cw - spacingPx) / (2 * radius);
+          angle -= half;
+          c.save();
+          c.rotate(angle);
+          c.translate(0, radius);
+          paintGlyph(c, ch, 0, 0, pxSize, l);
+          c.restore();
+          angle -= half + spacingPx / radius;
+        });
+        c.restore();
       }
-      syncInspector();
-      renderAll();
-    });
-  });
-
-  // Drag layers on canvas
-  let dragging = false;
-  canvas.addEventListener('pointerdown', e => {
-    const rect = canvas.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;
-    const ny = (e.clientY - rect.top) / rect.height;
-    let best = null, bestDist = 0.22;
-    for (let i = state.layers.length - 1; i >= 0; i--) {
-      const l = state.layers[i];
-      const d = Math.hypot(l.x - nx, l.y - ny);
-      if (d < bestDist) { bestDist = d; best = l; break; }
     }
-    if (best) {
-      state.selectedId = best.id;
-      dragging = true;
-      canvas.setPointerCapture(e.pointerId);
-      renderLayerList();
-      renderAll();
-    }
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const ly = getSelectedLayer();
-    if (!ly) return;
-    const rect = canvas.getBoundingClientRect();
-    ly.x = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
-    ly.y = Math.max(0.02, Math.min(0.98, (e.clientY - rect.top) / rect.height));
-    renderAll();
-  });
-  canvas.addEventListener('pointerup', () => { dragging = false; });
-
-  // Bind Photo Controls
-  ['phScale', 'phRot', 'phMask', 'phFeather', 'phBorderW', 'phBorderCol'].forEach(id => {
-    document.getElementById(id).addEventListener('input', e => {
-      const ly = getSelectedLayer();
-      if (!ly || ly.type !== 'photo') return;
-      if (id === 'phScale') ly.scale = Number(e.target.value);
-      if (id === 'phRot') ly.rot = Number(e.target.value);
-      if (id === 'phMask') ly.mask = e.target.value;
-      if (id === 'phFeather') ly.feather = Number(e.target.value);
-      if (id === 'phBorderW') ly.borderW = Number(e.target.value);
-      if (id === 'phBorderCol') ly.borderCol = e.target.value;
-      renderLayerList();
-      renderAll();
-    });
-  });
-
-  document.getElementById('fitSafeBtn').addEventListener('click', () => {
-    const ly = getSelectedLayer();
-    if (ly && ly.type === 'photo') { ly.x = 0.5; ly.y = 0.5; ly.scale = 82; syncInspector(); renderAll(); }
-  });
-  document.getElementById('fillBleedBtn').addEventListener('click', () => {
-    const ly = getSelectedLayer();
-    if (ly && ly.type === 'photo') { ly.x = 0.5; ly.y = 0.5; ly.scale = 128; syncInspector(); renderAll(); }
-  });
-
-  // Bind Text Controls (including Spine & Angled Rotation)
-  ['txContent', 'txFont', 'txSize', 'txTrack', 'txRot', 'txCurve', 'txFill', 'txStroke', 'txStrokeW', 'txShadow'].forEach(id => {
-    document.getElementById(id).addEventListener('input', e => {
-      const ly = getSelectedLayer();
-      if (!ly || ly.type !== 'text') return;
-      if (id === 'txContent') ly.text = e.target.value;
-      if (id === 'txFont') ly.font = e.target.value;
-      if (id === 'txSize') ly.size = Number(e.target.value);
-      if (id === 'txTrack') ly.track = Number(e.target.value);
-      if (id === 'txRot') {
-        ly.rot = Number(e.target.value);
-        document.getElementById('txRotVal').textContent = `${ly.rot}°`;
-      }
-      if (id === 'txCurve') {
-        ly.curve = Number(e.target.value);
-        document.getElementById('txCurveVal').textContent = `${ly.curve}°`;
-      }
-      if (id === 'txFill') ly.fill = e.target.value;
-      if (id === 'txStroke') ly.stroke = e.target.value;
-      if (id === 'txStrokeW') ly.strokeW = Number(e.target.value);
-      if (id === 'txShadow') ly.shadow = e.target.checked;
-      renderLayerList();
-      renderAll();
-    });
-  });
-
-  // Quick Spine & Angle Preset Chips
-  document.querySelectorAll('.tx-angle').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const ly = getSelectedLayer();
-      if (!ly || ly.type !== 'text') return;
-      ly.rot = Number(btn.dataset.angle);
-      syncInspector();
-      renderLayerList();
-      renderAll();
-    });
-  });
-
-  document.getElementById('centerSpineBtn').addEventListener('click', () => {
-    const ly = getSelectedLayer();
-    if (!ly) return;
-    ly.x = 0.5;
-    ly.y = 0.5;
-    state.showSpine = true;
-    document.getElementById('showSpineChk').checked = true;
-    renderAll();
-  });
-
-  // Blank, Background & Colour Boost controls
-  blankSel.addEventListener('change', () => applyBlank(blankSel.value));
-  ['inpW', 'inpH', 'inpBleed'].forEach(id => {
-    document.getElementById(id).addEventListener('change', () => {
-      state.w = Number(document.getElementById('inpW').value) || 100;
-      state.h = Number(document.getElementById('inpH').value) || 100;
-      state.bleed = Number(document.getElementById('inpBleed').value) || 0;
-      resizeCanvas();
-      rebuild3DMesh();
-      renderAll();
-    });
-  });
-  document.getElementById('swapOrientBtn').addEventListener('click', () => {
-    [state.w, state.h] = [state.h, state.w];
-    document.getElementById('inpW').value = state.w;
-    document.getElementById('inpH').value = state.h;
-    resizeCanvas();
-    rebuild3DMesh();
-    renderAll();
-  });
-
-  ['bgMode', 'bgScale', 'bgCol1', 'bgCol2'].forEach(id => {
-    document.getElementById(id).addEventListener('input', e => {
-      if (id === 'bgMode') state.bgMode = e.target.value;
-      if (id === 'bgScale') state.bgScale = Number(e.target.value);
-      if (id === 'bgCol1') state.bgCol1 = e.target.value;
-      if (id === 'bgCol2') state.bgCol2 = e.target.value;
-      renderAll();
-    });
-  });
-
-  ['subProfile', 'adjBright', 'adjContrast', 'adjSat'].forEach(id => {
-    document.getElementById(id).addEventListener('input', e => {
-      if (id === 'subProfile') state.profile = e.target.value;
-      if (id === 'adjBright') state.bright = Number(e.target.value);
-      if (id === 'adjContrast') state.contrast = Number(e.target.value);
-      if (id === 'adjSat') state.sat = Number(e.target.value);
-      renderAll();
-    });
-  });
-
-  document.getElementById('showGuidesChk').addEventListener('change', e => {
-    state.showGuides = e.target.checked;
-    renderAll();
-  });
-  document.getElementById('showSpineChk').addEventListener('change', e => {
-    state.showSpine = e.target.checked;
-    renderAll();
-  });
-
-  // =========================================================================
-  // 3D MOCKUP ENGINE (Mugs, Glass, Slates, Coasters + T-Shirt Front/Back/Both Sleeves)
-  // =========================================================================
-  const p3dCanvas = document.getElementById('preview3d');
-  const renderer = new THREE.WebGLRenderer({ canvas: p3dCanvas, antialias: true, preserveDrawingBuffer: true, alpha: true });
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(36, 1.3, 0.1, 100);
-  camera.position.set(0, 0.35, 4.3);
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.78));
-  const dir1 = new THREE.DirectionalLight(0xffffff, 0.75);
-  dir1.position.set(3, 5, 4);
-  scene.add(dir1);
-  const dir2 = new THREE.DirectionalLight(0xdbeafe, 0.35);
-  dir2.position.set(-4, -2, -3);
-  scene.add(dir2);
-
-  let rootGroup = new THREE.Group();
-  scene.add(rootGroup);
-  let artTexture = new THREE.CanvasTexture(cleanCanvas);
-  artTexture.encoding = THREE.sRGBEncoding;
-
-  let targetRotY = 0;
-  let targetRotX = 0.08;
-  let autoSpin = true;
-
-  function resize3D() {
-    const box = p3dCanvas.parentElement.getBoundingClientRect();
-    renderer.setSize(box.width, box.height, false);
-    camera.aspect = box.width / box.height;
-    camera.updateProjectionMatrix();
-  }
-  window.addEventListener('resize', resize3D);
-
-  function update3DTexture() {
-    buildCleanArtwork(false); // 3D shows final un-mirrored appearance on product
-    artTexture.needsUpdate = true;
-    if (state.type3d === 'tshirt') updateTShirtDecals();
   }
 
-  // Dedicated T-Shirt Print Decal Meshes (Front, Pocket, Back, Left Sleeve, Right Sleeve)
-  let shirtRefs = null;
-
-  function buildTShirt3D() {
-    shirtRefs = {};
-    const fabricMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(state.shirtColor),
-      roughness: 0.86,
-      metalness: 0.02
-    });
-    const collarMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(state.shirtColor).multiplyScalar(0.94),
-      roughness: 0.9
-    });
-
-    const g = new THREE.Group();
-
-    // Torso (slightly flattened rounded box/cylinder feel)
-    const torsoGeo = new THREE.BoxGeometry(1.52, 1.95, 0.56);
-    const torso = new THREE.Mesh(torsoGeo, fabricMat);
-    torso.position.y = -0.08;
-    g.add(torso);
-
-    // Shoulder bridge
-    const shoulderGeo = new THREE.CylinderGeometry(0.28, 0.28, 1.52, 20);
-    shoulderGeo.rotateZ(Math.PI / 2);
-    shoulderGeo.scale(1, 0.5, 1);
-    const shoulders = new THREE.Mesh(shoulderGeo, fabricMat);
-    shoulders.position.y = 0.88;
-    g.add(shoulders);
-
-    // Crew Neck Collar
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.055, 14, 32), collarMat);
-    collar.rotation.x = Math.PI / 2.15;
-    collar.position.set(0, 0.95, 0.03);
-    g.add(collar);
-
-    const neckHole = new THREE.Mesh(
-      new THREE.CircleGeometry(0.27, 24),
-      new THREE.MeshBasicMaterial({ color: 0x1e293b })
-    );
-    neckHole.rotation.x = -Math.PI / 2.15;
-    neckHole.position.set(0, 0.955, 0.03);
-    g.add(neckHole);
-
-    // Wearer's LEFT Sleeve (+X side when viewing front)
-    const leftPivot = new THREE.Group();
-    leftPivot.position.set(0.74, 0.74, 0);
-    leftPivot.rotation.z = -0.58; // angled naturally down-outward
-    const sleeveGeo = new THREE.CylinderGeometry(0.25, 0.22, 0.72, 28, 1, false);
-    const leftSleeveMesh = new THREE.Mesh(sleeveGeo, fabricMat);
-    leftSleeveMesh.position.y = -0.28;
-    leftPivot.add(leftSleeveMesh);
-
-    // Curved decal patch on outer Left Sleeve
-    const lsPatchGeo = new THREE.CylinderGeometry(0.238, 0.226, 0.34, 24, 1, true, -0.65, 1.3);
-    lsPatchGeo.rotateY(Math.PI / 2); // face outward (+X)
-    const lsMat = new THREE.MeshStandardMaterial({ map: artTexture, roughness: 0.82, transparent: true });
-    const leftSleevePatch = new THREE.Mesh(lsPatchGeo, lsMat);
-    leftSleevePatch.position.y = -0.30;
-    leftPivot.add(leftSleevePatch);
-    g.add(leftPivot);
-
-    // Wearer's RIGHT Sleeve (-X side when viewing front)
-    const rightPivot = new THREE.Group();
-    rightPivot.position.set(-0.74, 0.74, 0);
-    rightPivot.rotation.z = 0.58;
-    const rightSleeveMesh = new THREE.Mesh(sleeveGeo, fabricMat);
-    rightSleeveMesh.position.y = -0.28;
-    rightPivot.add(rightSleeveMesh);
-
-    // Curved decal patch on outer Right Sleeve
-    const rsPatchGeo = new THREE.CylinderGeometry(0.238, 0.226, 0.34, 24, 1, true, -0.65, 1.3);
-    rsPatchGeo.rotateY(-Math.PI / 2); // face outward (-X)
-    const rsMat = new THREE.MeshStandardMaterial({ map: artTexture, roughness: 0.82, transparent: true });
-    const rightSleevePatch = new THREE.Mesh(rsPatchGeo, rsMat);
-    rightSleevePatch.position.y = -0.30;
-    rightPivot.add(rightSleevePatch);
-    g.add(rightPivot);
-
-    // Front Chest Print Plane
-    const aspect = state.w / state.h;
-    const frontW = Math.min(1.05, 0.95 * aspect);
-    const frontH = Math.min(1.25, frontW / aspect);
-    const printMat = new THREE.MeshStandardMaterial({ map: artTexture, roughness: 0.82 });
-
-    const frontPatch = new THREE.Mesh(new THREE.PlaneGeometry(frontW, frontH), printMat);
-    frontPatch.position.set(0, 0.14, 0.284);
-    g.add(frontPatch);
-
-    // Front Left Pocket Print Plane (wearer's left chest = +X)
-    const pocketPatch = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36 / aspect), printMat);
-    pocketPatch.position.set(0.34, 0.44, 0.284);
-    g.add(pocketPatch);
-
-    // Back Full Print Plane
-    const backPatch = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.12, 1.0 * aspect), Math.min(1.32, (1.0 * aspect) / aspect)), printMat);
-    backPatch.rotation.y = Math.PI;
-    backPatch.position.set(0, 0.14, -0.284);
-    g.add(backPatch);
-
-    shirtRefs = { fabricMat, frontPatch, pocketPatch, backPatch, leftSleevePatch, rightSleevePatch };
-    updateTShirtDecals();
-    return g;
-  }
-
-  function updateTShirtDecals() {
-    if (!shirtRefs) return;
-    shirtRefs.fabricMat.color.set(state.shirtColor);
-    shirtRefs.frontPatch.visible = state.shirtZone === 'front';
-    shirtRefs.pocketPatch.visible = state.shirtZone === 'pocket';
-    shirtRefs.backPatch.visible = state.shirtZone === 'back';
-    shirtRefs.leftSleevePatch.visible = state.shirtZone === 'left_sleeve';
-    shirtRefs.rightSleevePatch.visible = state.shirtZone === 'right_sleeve';
-  }
-
-  function setShirtCamera(view) {
-    document.querySelectorAll('.shirt-cam').forEach(b => b.classList.toggle('active', b.dataset.cam === view));
-    if (view === 'spin') {
-      autoSpin = true;
-      document.getElementById('autoSpinChk').checked = true;
+  function drawSpacedString(c, line, cx, cy, spacingPx, l) {
+    const pxSize = mm2px(l.sizeMm || 12);
+    if (Math.abs(spacingPx) < 0.5) {
+      paintGlyph(c, line, cx, cy, pxSize, l);
       return;
     }
-    autoSpin = false;
-    document.getElementById('autoSpinChk').checked = false;
-    targetRotX = 0.06;
-    if (view === 'front' || view === 'pocket') targetRotY = 0;
-    else if (view === 'back') targetRotY = Math.PI;
-    else if (view === 'left_sleeve') targetRotY = -Math.PI / 2.2;
-    else if (view === 'right_sleeve') targetRotY = Math.PI / 2.2;
+    const chars = [...line];
+    const widths = chars.map(ch => c.measureText(ch).width);
+    const total = widths.reduce((a, b) => a + b, 0) + spacingPx * Math.max(0, chars.length - 1);
+    let x = cx - total / 2;
+    chars.forEach((ch, i) => {
+      const w = widths[i];
+      paintGlyph(c, ch, x + w / 2, cy, pxSize, l);
+      x += w + spacingPx;
+    });
   }
 
-  function rebuild3DMesh() {
-    while (rootGroup.children.length) rootGroup.remove(rootGroup.children[0]);
-    shirtRefs = null;
-
-    const t = state.type3d;
-    const aspect = state.w / state.h;
-
-    if (t === 'tshirt') {
-      rootGroup.add(buildTShirt3D());
-      camera.position.set(0, 0.1, 3.65);
-    } else if (t === 'mug' || t === 'tumbler' || t === 'bottle') {
-      const radius = t === 'tumbler' ? 0.56 : 0.72;
-      const height = t === 'tumbler' ? 2.05 : 1.65;
-      const trimCol = new THREE.Color(state.mugTrim);
-      const ceramicMat = new THREE.MeshStandardMaterial({ color: trimCol, roughness: 0.2, metalness: 0.05 });
-      const wrapMat = new THREE.MeshStandardMaterial({ map: artTexture, roughness: 0.18 });
-
-      // Outer wrapped cylinder (with clean gap near handle for mugs)
-      const wrapArc = t === 'mug' ? Math.PI * 1.72 : Math.PI * 2;
-      const outerWrap = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius + 0.004, radius + 0.004, height * 0.9, 48, 1, true, -wrapArc / 2 + Math.PI, wrapArc),
-        wrapMat
-      );
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, height, 48), ceramicMat);
-      rootGroup.add(body);
-      rootGroup.add(outerWrap);
-
-      if (t === 'mug') {
-        const handle = new THREE.Mesh(new THREE.TorusGeometry(height * 0.34, 0.09, 16, 36, Math.PI), ceramicMat);
-        handle.rotation.z = -Math.PI / 2;
-        handle.position.set(radius - 0.02, 0, 0);
-        handle.rotation.y = Math.PI / 2;
-        outerWrap.rotation.y = -Math.PI / 2;
-        rootGroup.add(handle);
-      }
-      camera.position.set(0, 0.35, 3.8);
-    } else if (t === 'glass') {
-      const w3 = Math.min(2.2, 1.5 * aspect);
-      const h3 = Math.min(1.8, w3 / aspect);
-      const backPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(w3, h3),
-        new THREE.MeshStandardMaterial({ map: artTexture, roughness: 0.25 })
-      );
-      backPlane.position.z = -0.18;
-      const crystal = new THREE.Mesh(
-        new THREE.BoxGeometry(w3 + 0.06, h3 + 0.06, 0.38),
-        new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.05, reflectivity: 0.95 })
-      );
-      rootGroup.add(backPlane);
-      rootGroup.add(crystal);
-      camera.position.set(0, 0.15, 3.4);
-    } else {
-      // Slate, Coaster, Metal, Cushion, Keyring
-      const w3 = Math.min(2.2, 1.55 * aspect);
-      const h3 = Math.min(1.85, w3 / aspect);
-      const depth = t === 'slate' ? 0.14 : (t === 'cushion' ? 0.32 : 0.05);
-      const sideCol = t === 'slate' ? 0x334155 : 0xe2e8f0;
-      const sideMat = new THREE.MeshStandardMaterial({ color: sideCol, roughness: 0.85 });
-      const frontMat = new THREE.MeshStandardMaterial({ map: artTexture, roughness: t === 'metal' ? 0.18 : 0.5 });
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(w3, h3, depth),
-        [sideMat, sideMat, sideMat, sideMat, frontMat, sideMat]
-      );
-      rootGroup.add(box);
-      camera.position.set(0, 0.15, 3.3);
+  function paintGlyph(c, txt, x, y, pxSize, l) {
+    if (l.strokeWidth > 0) {
+      c.lineJoin = 'round';
+      c.lineWidth = l.strokeWidth * (pxSize * 0.04);
+      c.strokeStyle = l.strokeColor || '#000000';
+      c.strokeText(txt, x, y);
     }
-    resize3D();
+    c.fillStyle = l.color || '#111827';
+    c.fillText(txt, x, y);
   }
 
-  // Interactive 3D drag orbit
-  let drag3d = false, lastX = 0, lastY = 0;
-  p3dCanvas.addEventListener('pointerdown', e => {
-    drag3d = true; lastX = e.clientX; lastY = e.clientY;
-    p3dCanvas.setPointerCapture(e.pointerId);
-  });
-  p3dCanvas.addEventListener('pointermove', e => {
-    if (!drag3d) return;
-    targetRotY += (e.clientX - lastX) * 0.012;
-    targetRotX = Math.max(-0.6, Math.min(0.6, targetRotX + (e.clientY - lastY) * 0.01));
-    lastX = e.clientX; lastY = e.clientY;
-  });
-  p3dCanvas.addEventListener('pointerup', () => { drag3d = false; });
-
-  document.getElementById('autoSpinChk').addEventListener('change', e => { autoSpin = e.target.checked; });
-
-  // T-Shirt UI Controls
-  document.getElementById('shirtZoneSelect').addEventListener('change', e => {
-    state.shirtZone = e.target.value;
-    updateTShirtDecals();
-    setShirtCamera(state.shirtZone);
-  });
-  document.querySelectorAll('.shirt-cam').forEach(btn => {
-    btn.addEventListener('click', () => setShirtCamera(btn.dataset.cam));
-  });
-  document.querySelectorAll('.shirt-col').forEach(sw => {
-    sw.addEventListener('click', () => {
-      document.querySelectorAll('.shirt-col').forEach(s => s.classList.remove('active'));
-      sw.classList.add('active');
-      state.shirtColor = sw.dataset.col;
-      updateTShirtDecals();
-    });
-  });
-
-  // Mug Rim/Handle Swatches
-  document.querySelectorAll('.mug-col').forEach(sw => {
-    sw.addEventListener('click', () => {
-      document.querySelectorAll('.mug-col').forEach(s => s.classList.remove('active'));
-      sw.classList.add('active');
-      state.mugTrim = sw.dataset.col;
-      rebuild3DMesh();
-    });
-  });
-
-  function animate3D() {
-    requestAnimationFrame(animate3D);
-    if (autoSpin && !drag3d) targetRotY += 0.008;
-    rootGroup.rotation.y += (targetRotY - rootGroup.rotation.y) * 0.14;
-    rootGroup.rotation.x += (targetRotX - rootGroup.rotation.x) * 0.14;
-    renderer.render(scene, camera);
+  function getLayerBox(l) {
+    if (l.type === 'image' && l.img) {
+      return { w: l.img.width * l.scale, h: l.img.height * l.scale };
+    }
+    const pxSize = mm2px(l.sizeMm || 12);
+    cleanCtx.font = `${l.bold ? '700' : '400'} ${pxSize}px "${l.font}", sans-serif`;
+    const lines = String(l.text || '').split('\n');
+    const maxW = Math.max(...lines.map(s => cleanCtx.measureText(s).width), pxSize * 2);
+    return { w: maxW + pxSize, h: lines.length * pxSize * 1.3 + (Math.abs(l.curve || 0) * 3) };
   }
-  animate3D();
 
-  // Save 3D Proof Mockup PNG
-  document.getElementById('dlMockupBtn').addEventListener('click', () => {
-    renderer.render(scene, camera);
-    const a = document.createElement('a');
-    a.download = `${state.blankId}_3D_proof.png`;
-    a.href = p3dCanvas.toDataURL('image/png');
-    a.click();
-  });
+  // ================= 3D MOCKUP ENGINE =================
+  function render3D() {
+    const W = preview3d.width;
+    const H = preview3d.height;
+    ctx3d.clearRect(0, 0, W, H);
 
-  // =========================================================================
-  // SAVE / LOAD PROJECT JSON & 300 DPI EXPORTS
-  // =========================================================================
-  document.getElementById('saveProjBtn').addEventListener('click', () => {
-    const payload = {
-      ...state,
-      layers: state.layers.map(l => {
-        const copy = { ...l };
-        delete copy.img;
-        return copy;
-      })
-    };
-    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.download = `sublimation_${state.blankId}.json`;
-    a.href = URL.createObjectURL(blob);
-    a.click();
-  });
+    // Studio backdrop
+    const bg = ctx3d.createRadialGradient(W / 2, H * 0.42, 20, W / 2, H / 2, W * 0.65);
+    bg.addColorStop(0, '#334155');
+    bg.addColorStop(1, '#0f172a');
+    ctx3d.fillStyle = bg;
+    ctx3d.fillRect(0, 0, W, H);
 
-  document.getElementById('loadProjBtn').addEventListener('click', () => {
-    document.getElementById('loadProjInput').click();
-  });
-  document.getElementById('loadProjInput').addEventListener('change', e => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const r = new FileReader();
-    r.onload = ev => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        Object.assign(state, data);
-        let pending = 0;
-        state.layers.forEach(l => {
-          if (l.type === 'photo' && l.src) {
-            pending++;
-            const img = new Image();
-            img.onload = () => {
-              l.img = img;
-              pending--;
-              if (pending === 0) { renderLayerList(); renderAll(); }
-            };
-            img.src = l.src;
-          }
-        });
-        applyBlank(state.blankId, { w: state.w, h: state.h, bleed: state.bleed });
-        renderLayerList();
-      } catch (err) {
-        alert('Could not read project JSON file.');
+    // Floor shadow
+    ctx3d.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx3d.beginPath();
+    ctx3d.ellipse(W / 2, H * 0.86, W * 0.28, 16, 0, 0, Math.PI * 2);
+    ctx3d.fill();
+
+    const t = currentBlank.type3d;
+    if (t === 'tshirt') {
+      draw3DTShirt(W, H);
+    } else if (t === 'mug' || t === 'tumbler' || t === 'bottle') {
+      draw3DCylinder(W, H, t);
+    } else if (t === 'glass') {
+      draw3DGlassBlock(W, H);
+    } else if (t === 'slate') {
+      draw3DSlate(W, H);
+    } else {
+      draw3DFlatBlank(W, H);
+    }
+  }
+
+  function draw3DCylinder(W, H, kind) {
+    const cylW = kind === 'tumbler' ? 120 : kind === 'bottle' ? 110 : 165;
+    const cylH = kind === 'tumbler' ? 235 : kind === 'bottle' ? 225 : 195;
+    const cx = W / 2;
+    const cy = H * 0.48;
+    const left = cx - cylW / 2;
+    const top = cy - cylH / 2;
+
+    // Handle for mug
+    const rad = (rotY * Math.PI) / 180;
+    const handleX = cx + Math.cos(rad) * (cylW * 0.56);
+    if (kind === 'mug') {
+      ctx3d.save();
+      ctx3d.strokeStyle = '#e2e8f0';
+      ctx3d.lineWidth = 18;
+      ctx3d.beginPath();
+      ctx3d.arc(handleX, cy, cylH * 0.28, -Math.PI * 0.48, Math.PI * 0.48, Math.cos(rad) < 0);
+      ctx3d.stroke();
+      ctx3d.restore();
+    }
+
+    // White ceramic body
+    ctx3d.fillStyle = '#f8fafc';
+    ctx3d.fillRect(left, top, cylW, cylH);
+
+    // Wrap slices
+    const slices = 44;
+    const srcW = cleanCanvas.width;
+    const srcH = cleanCanvas.height;
+    for (let i = 0; i < slices; i++) {
+      const a0 = -Math.PI / 2 + (i / slices) * Math.PI;
+      const a1 = -Math.PI / 2 + ((i + 1) / slices) * Math.PI;
+      const x0 = cx + Math.sin(a0) * (cylW / 2);
+      const x1 = cx + Math.sin(a1) * (cylW / 2);
+      let u = ((a0 + rad) / (Math.PI * 1.65)) + 0.5;
+      u = u - Math.floor(u);
+      if (u >= 0 && u <= 1) {
+        const sx = Math.min(srcW - 2, Math.max(0, u * srcW));
+        const sw = Math.max(1, srcW / (slices * 1.6));
+        ctx3d.drawImage(cleanCanvas, sx, 0, sw, srcH, x0, top + 10, Math.max(1.5, x1 - x0 + 0.8), cylH - 20);
       }
+    }
+
+    // Gloss & cylindrical shading
+    const shade = ctx3d.createLinearGradient(left, 0, left + cylW, 0);
+    shade.addColorStop(0, 'rgba(0,0,0,0.34)');
+    shade.addColorStop(0.22, 'rgba(255,255,255,0.28)');
+    shade.addColorStop(0.5, 'rgba(255,255,255,0)');
+    shade.addColorStop(0.82, 'rgba(0,0,0,0.12)');
+    shade.addColorStop(1, 'rgba(0,0,0,0.42)');
+    ctx3d.fillStyle = shade;
+    ctx3d.fillRect(left, top, cylW, cylH);
+
+    // Top rim
+    ctx3d.fillStyle = '#cbd5e1';
+    ctx3d.beginPath();
+    ctx3d.ellipse(cx, top, cylW / 2, 14, 0, 0, Math.PI * 2);
+    ctx3d.fill();
+    ctx3d.fillStyle = '#94a3b8';
+    ctx3d.beginPath();
+    ctx3d.ellipse(cx, top, cylW / 2 - 7, 10, 0, 0, Math.PI * 2);
+    ctx3d.fill();
+  }
+
+  function draw3DTShirt(W, H) {
+    // Normalize rotY into -180..180
+    let a = ((rotY % 360) + 540) % 360 - 180;
+    const cx = W / 2;
+    const cy = H * 0.49;
+
+    // Determine dominant view from camera angle
+    const absA = Math.abs(a);
+    let view = 'front';
+    if (absA > 135) view = 'back';
+    else if (a <= -45 && a >= -135) view = 'left_sleeve';
+    else if (a >= 45 && a <= 135) view = 'right_sleeve';
+
+    ctx3d.save();
+    ctx3d.translate(cx, cy);
+
+    if (view === 'front' || view === 'back') {
+      const turnScale = Math.max(0.55, Math.abs(Math.cos((a * Math.PI) / 180)));
+      ctx3d.scale(turnScale, 1);
+
+      // Draw T-Shirt Torso + Both Sleeves Silhouette
+      ctx3d.fillStyle = shirtColor;
+      ctx3d.strokeStyle = 'rgba(15,23,42,0.35)';
+      ctx3d.lineWidth = 2.5;
+
+      ctx3d.beginPath();
+      ctx3d.moveTo(-42, -118); // left neck
+      ctx3d.lineTo(-92, -104); // left shoulder
+      ctx3d.lineTo(-142, -46); // left sleeve outer
+      ctx3d.lineTo(-112, -16); // left sleeve cuff
+      ctx3d.lineTo(-82, -44);  // left armpit
+      ctx3d.lineTo(-82, 122);  // bottom left hem
+      ctx3d.lineTo(82, 122);   // bottom right hem
+      ctx3d.lineTo(82, -44);   // right armpit
+      ctx3d.lineTo(112, -16);  // right sleeve cuff
+      ctx3d.lineTo(142, -46);  // right sleeve outer
+      ctx3d.lineTo(92, -104);  // right shoulder
+      ctx3d.lineTo(42, -118);  // right neck
+      if (view === 'front') {
+        ctx3d.quadraticCurveTo(0, -88, -42, -118); // deeper front crew collar
+      } else {
+        ctx3d.quadraticCurveTo(0, -108, -42, -118); // higher back collar
+      }
+      ctx3d.closePath();
+      ctx3d.fill();
+      ctx3d.stroke();
+
+      // Collar rib seam
+      ctx3d.beginPath();
+      if (view === 'front') {
+        ctx3d.moveTo(-45, -115);
+        ctx3d.quadraticCurveTo(0, -82, 45, -115);
+      } else {
+        ctx3d.moveTo(-44, -116);
+        ctx3d.quadraticCurveTo(0, -103, 44, -116);
+      }
+      ctx3d.strokeStyle = 'rgba(0,0,0,0.16)';
+      ctx3d.lineWidth = 4;
+      ctx3d.stroke();
+
+      // Draw Artwork if placed on this side
+      const aspect = cleanCanvas.width / cleanCanvas.height;
+      ctx3d.save();
+      ctx3d.globalCompositeOperation = shirtColor === '#1e293b' ? 'source-over' : 'multiply';
+      if (view === 'front' && shirtZone === 'front') {
+        const pw = 96;
+        const ph = pw / aspect;
+        ctx3d.drawImage(cleanCanvas, -pw / 2, -68, pw, Math.min(145, ph));
+      } else if (view === 'front' && shirtZone === 'pocket') {
+        // Wearer's left chest = viewer's right side (+X)
+        const pw = 38;
+        const ph = pw / aspect;
+        ctx3d.drawImage(cleanCanvas, 20, -68, pw, ph);
+      } else if (view === 'back' && shirtZone === 'back') {
+        const pw = 108;
+        const ph = pw / aspect;
+        ctx3d.drawImage(cleanCanvas, -pw / 2, -78, pw, Math.min(158, ph));
+      }
+      ctx3d.restore();
+
+      // Subtle fabric drape folds
+      const fold = ctx3d.createLinearGradient(-90, 0, 90, 0);
+      fold.addColorStop(0, 'rgba(0,0,0,0.12)');
+      fold.addColorStop(0.25, 'rgba(255,255,255,0.08)');
+      fold.addColorStop(0.5, 'rgba(0,0,0,0.03)');
+      fold.addColorStop(0.75, 'rgba(255,255,255,0.08)');
+      fold.addColorStop(1, 'rgba(0,0,0,0.14)');
+      ctx3d.fillStyle = fold;
+      ctx3d.fillRect(-82, -100, 164, 222);
+
+    } else {
+      // Side / Close-Up Sleeve Profile View (Left Sleeve or Right Sleeve)
+      const isLeft = view === 'left_sleeve';
+      ctx3d.fillStyle = shirtColor;
+      ctx3d.strokeStyle = 'rgba(15,23,42,0.35)';
+      ctx3d.lineWidth = 2.5;
+
+      // Side torso silhouette
+      ctx3d.beginPath();
+      ctx3d.roundRect(-62, -112, 124, 232, [34, 34, 8, 8]);
+      ctx3d.fill();
+      ctx3d.stroke();
+
+      // Prominent Side Sleeve Panel facing viewer
+      ctx3d.fillStyle = shirtColor;
+      ctx3d.beginPath();
+      ctx3d.moveTo(-46, -102);
+      ctx3d.lineTo(46, -102);
+      ctx3d.lineTo(58, 12);
+      ctx3d.lineTo(-58, 12);
+      ctx3d.closePath();
+      ctx3d.fill();
+      ctx3d.stroke();
+
+      // Sleeve hem stitch line
+      ctx3d.beginPath();
+      ctx3d.moveTo(-56, 3);
+      ctx3d.lineTo(56, 3);
+      ctx3d.strokeStyle = 'rgba(0,0,0,0.18)';
+      ctx3d.setLineDash([5, 4]);
+      ctx3d.stroke();
+      ctx3d.setLineDash([]);
+
+      // Render sleeve print if active on this sleeve
+      if ((isLeft && shirtZone === 'left_sleeve') || (!isLeft && shirtZone === 'right_sleeve')) {
+        const aspect = cleanCanvas.width / cleanCanvas.height;
+        const pw = 62;
+        const ph = Math.min(68, pw / aspect);
+        ctx3d.save();
+        ctx3d.globalCompositeOperation = shirtColor === '#1e293b' ? 'source-over' : 'multiply';
+        ctx3d.drawImage(cleanCanvas, -pw / 2, -68, pw, ph);
+        ctx3d.restore();
+      }
+    }
+    ctx3d.restore();
+
+    // View badge overlay
+    const labels = {
+      front: '👕 Front View',
+      back: '👕 Back View',
+      left_sleeve: '👕 Left Sleeve View',
+      right_sleeve: '👕 Right Sleeve View'
     };
-    r.readAsText(file);
-  });
+    ctx3d.fillStyle = 'rgba(15,23,42,0.78)';
+    ctx3d.fillRect(10, 10, 148, 26);
+    ctx3d.fillStyle = '#38bdf8';
+    ctx3d.font = '600 12px system-ui, sans-serif';
+    ctx3d.fillText(labels[view], 18, 27);
+  }
 
-  // Single 300 DPI PNG Download
-  document.getElementById('dlSinglePngBtn').addEventListener('click', () => {
-    const mir = document.getElementById('mirrorExportChk').checked;
-    const out = buildCleanArtwork(mir);
-    const a = document.createElement('a');
-    a.download = `${state.blankId}_${totalWmm()}x${totalHmm()}mm_300DPI${mir ? '_MIRRORED' : ''}.png`;
-    a.href = out.toDataURL('image/png');
-    a.click();
-  });
+  function draw3DGlassBlock(W, H) {
+    const aspect = currentBlank.w / currentBlank.h;
+    let bw = 220;
+    let bh = bw / aspect;
+    if (bh > 190) { bh = 190; bw = bh * aspect; }
+    const cx = W / 2;
+    const cy = H * 0.48;
+    const tilt = Math.sin((rotY * Math.PI) / 180) * 26;
 
-  // =========================================================================
-  // STEP 2: A4 / A3 MULTI-COPY PRINT SHEET BUILDER
-  // =========================================================================
-  const sheetModal = document.getElementById('sheetModal');
-  const sheetCanvas = document.getElementById('sheetCanvas');
-  const sCtx = sheetCanvas.getContext('2d');
+    // 3D Crystal thickness back slab
+    ctx3d.fillStyle = 'rgba(186, 230, 253, 0.35)';
+    ctx3d.fillRect(cx - bw / 2 + tilt * 0.5 + 10, cy - bh / 2 - 8, bw, bh);
 
-  const PAPERS = {
-    A4P: { w: 210, h: 297 },
-    A4L: { w: 297, h: 210 },
-    A3P: { w: 297, h: 420 },
-    A3L: { w: 420, h: 297 }
-  };
+    // Artwork visible through crystal
+    ctx3d.save();
+    ctx3d.drawImage(cleanCanvas, cx - bw / 2, cy - bh / 2, bw, bh);
 
-  function renderSheet() {
-    const p = PAPERS[document.getElementById('sheetPaper').value] || PAPERS.A4P;
-    sheetCanvas.width = Math.round(p.w * DPMM);
-    sheetCanvas.height = Math.round(p.h * DPMM);
+    // Diamond bevel borders
+    ctx3d.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+    ctx3d.lineWidth = 8;
+    ctx3d.strokeRect(cx - bw / 2 + 4, cy - bh / 2 + 4, bw - 8, bh - 8);
 
-    sCtx.fillStyle = '#ffffff';
-    sCtx.fillRect(0, 0, sheetCanvas.width, sheetCanvas.height);
+    // Diagonal glass reflection
+    const gl = ctx3d.createLinearGradient(cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2);
+    gl.addColorStop(0, 'rgba(255,255,255,0.32)');
+    gl.addColorStop(0.45, 'rgba(255,255,255,0.03)');
+    gl.addColorStop(0.55, 'rgba(255,255,255,0.22)');
+    gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx3d.fillStyle = gl;
+    ctx3d.fillRect(cx - bw / 2, cy - bh / 2, bw, bh);
+    ctx3d.restore();
+  }
 
-    const mir = document.getElementById('mirrorExportChk').checked;
-    const art = buildCleanArtwork(mir);
-    const rotFit = document.getElementById('sheetRotateFit').checked;
-    const itemW = rotFit ? art.height : art.width;
-    const itemH = rotFit ? art.width : art.height;
+  function draw3DSlate(W, H) {
+    const aspect = currentBlank.w / currentBlank.h;
+    let bw = 215;
+    let bh = bw / aspect;
+    if (bh > 195) { bh = 195; bw = bh * aspect; }
+    const x = W / 2 - bw / 2;
+    const y = H * 0.47 - bh / 2;
 
-    const margin = Math.round(6 * DPMM);
-    const gap = Math.round(4 * DPMM);
-    const availW = sheetCanvas.width - margin * 2;
-    const availH = sheetCanvas.height - margin * 2 - Math.round(8 * DPMM);
+    // Dark chiseled stone bevel rim
+    ctx3d.save();
+    ctx3d.fillStyle = '#1e293b';
+    buildShapePath(ctx3d, x - 9, y - 9, bw + 18, bh + 18, currentBlank.shape);
+    ctx3d.fill();
+    ctx3d.strokeStyle = '#0f172a';
+    ctx3d.lineWidth = 4;
+    ctx3d.stroke();
 
-    const cols = Math.max(1, Math.floor((availW + gap) / (itemW + gap)));
-    const rows = Math.max(1, Math.floor((availH + gap) / (itemH + gap)));
-    const maxCap = cols * rows;
-    const req = document.getElementById('sheetCopies').value;
-    const count = req === 'auto' ? maxCap : Math.min(maxCap, Number(req));
+    // Clipped artwork face
+    buildShapePath(ctx3d, x, y, bw, bh, currentBlank.shape);
+    ctx3d.clip();
+    ctx3d.drawImage(cleanCanvas, x, y, bw, bh);
+    ctx3d.restore();
 
-    const usedCols = Math.min(cols, count);
-    const usedRows = Math.ceil(count / usedCols);
-    const gridW = usedCols * itemW + (usedCols - 1) * gap;
-    const gridH = usedRows * itemH + (usedRows - 1) * gap;
-    const startX = Math.round((sheetCanvas.width - gridW) / 2);
-    const startY = Math.round((sheetCanvas.height - gridH) / 2);
+    // Two black display feet
+    ctx3d.fillStyle = '#090d16';
+    ctx3d.fillRect(W / 2 - bw * 0.3, y + bh + 4, 16, 18);
+    ctx3d.fillRect(W / 2 + bw * 0.3 - 16, y + bh + 4, 16, 18);
+  }
+
+  function draw3DFlatBlank(W, H) {
+    const aspect = currentBlank.w / currentBlank.h;
+    let bw = 210;
+    let bh = bw / aspect;
+    if (bh > 195) { bh = 195; bw = bh * aspect; }
+    const x = W / 2 - bw / 2;
+    const y = H * 0.48 - bh / 2;
+
+    ctx3d.save();
+    ctx3d.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx3d.shadowBlur = 18;
+    buildShapePath(ctx3d, x, y, bw, bh, currentBlank.shape);
+    ctx3d.clip();
+    ctx3d.drawImage(cleanCanvas, x, y, bw, bh);
+    ctx3d.restore();
+  }
+
+  // ================= STEP 2: PRINT SHEET IMPOSITION =================
+  function renderPrintSheet() {
+    const paperKey = document.getElementById('paperSize').value;
+    const orient = document.getElementById('paperOrient').value;
+    const copiesMode = document.getElementById('sheetCopies').value;
+    const mirrorOn = document.getElementById('mirrorToggle').checked;
+    const cropOn = document.getElementById('cropMarksToggle').checked;
+
+    const base = PAPERS[paperKey] || PAPERS.A4;
+    const pwMm = orient === 'landscape' ? Math.max(base.w, base.h) : Math.min(base.w, base.h);
+    const phMm = orient === 'landscape' ? Math.min(base.w, base.h) : Math.max(base.w, base.h);
+
+    sheetCanvas.width = mm2px(pwMm);
+    sheetCanvas.height = mm2px(phMm);
+
+    ctxSheet.fillStyle = '#ffffff';
+    ctxSheet.fillRect(0, 0, sheetCanvas.width, sheetCanvas.height);
+
+    const itemWmm = currentBlank.w + currentBlank.bleed * 2;
+    const itemHmm = currentBlank.h + currentBlank.bleed * 2;
+    const marginMm = 6;
+    const gapMm = 5;
+
+    const cols = Math.max(1, Math.floor((pwMm - marginMm * 2 + gapMm) / (itemWmm + gapMm)));
+    const rows = Math.max(1, Math.floor((phMm - marginMm * 2 + gapMm) / (itemHmm + gapMm)));
+    const maxFit = cols * rows;
+    const totalCopies = copiesMode === 'auto' ? maxFit : Math.min(maxFit, Number(copiesMode) || 1);
+
+    const actualCols = Math.min(cols, totalCopies);
+    const actualRows = Math.ceil(totalCopies / actualCols);
+
+    const gridWpx = actualCols * cleanCanvas.width + (actualCols - 1) * mm2px(gapMm);
+    const gridHpx = actualRows * cleanCanvas.height + (actualRows - 1) * mm2px(gapMm);
+    const startX = Math.round((sheetCanvas.width - gridWpx) / 2);
+    const startY = Math.round((sheetCanvas.height - gridHpx) / 2);
 
     let drawn = 0;
-    for (let r = 0; r < usedRows; r++) {
-      for (let c = 0; c < usedCols; c++) {
-        if (drawn >= count) break;
-        const x = startX + c * (itemW + gap);
-        const y = startY + r * (itemH + gap);
+    for (let r = 0; r < actualRows; r++) {
+      for (let c = 0; c < actualCols; c++) {
+        if (drawn >= totalCopies) break;
+        const dx = startX + c * (cleanCanvas.width + mm2px(gapMm));
+        const dy = startY + r * (cleanCanvas.height + mm2px(gapMm));
 
-        sCtx.save();
-        if (rotFit) {
-          sCtx.translate(x + itemW / 2, y + itemH / 2);
-          sCtx.rotate(Math.PI / 2);
-          sCtx.drawImage(art, -art.width / 2, -art.height / 2);
+        ctxSheet.save();
+        if (mirrorOn) {
+          ctxSheet.translate(dx + cleanCanvas.width, dy);
+          ctxSheet.scale(-1, 1);
+          ctxSheet.drawImage(cleanCanvas, 0, 0);
         } else {
-          sCtx.drawImage(art, x, y);
+          ctxSheet.drawImage(cleanCanvas, dx, dy);
         }
-        sCtx.restore();
+        ctxSheet.restore();
 
-        if (document.getElementById('sheetCropMarks').checked) {
-          sCtx.strokeStyle = '#334155';
-          sCtx.lineWidth = 2;
-          const m = Math.round(3 * DPMM);
-          sCtx.beginPath();
-          sCtx.moveTo(x - m, y); sCtx.lineTo(x, y); sCtx.moveTo(x, y - m); sCtx.lineTo(x, y);
-          sCtx.moveTo(x + itemW + m, y); sCtx.lineTo(x + itemW, y); sCtx.moveTo(x + itemW, y - m); sCtx.lineTo(x + itemW, y);
-          sCtx.moveTo(x - m, y + itemH); sCtx.lineTo(x, y + itemH); sCtx.moveTo(x, y + itemH + m); sCtx.lineTo(x, y + itemH);
-          sCtx.moveTo(x + itemW + m, y + itemH); sCtx.lineTo(x + itemW, y + itemH); sCtx.moveTo(x + itemW, y + itemH + m); sCtx.lineTo(x + itemW, y + itemH);
-          sCtx.stroke();
+        if (cropOn) {
+          drawCropMarks(ctxSheet, dx, dy, cleanCanvas.width, cleanCanvas.height, mm2px(currentBlank.bleed));
         }
         drawn++;
       }
     }
 
-    if (document.getElementById('sheetCropMarks').checked) {
-      sCtx.fillStyle = '#475569';
-      sCtx.font = `${Math.round(3.1 * DPMM)}px sans-serif`;
-      sCtx.fillText(
-        `Sublimation Studio Pro • ${state.w}×${state.h}mm (+${state.bleed}mm bleed) • ${mir ? 'MIRRORED' : 'NOT MIRRORED'} • Print @ 100% Actual Size`,
-        margin,
-        sheetCanvas.height - Math.round(3.5 * DPMM)
-      );
+    // Small job ticket footer in bottom margin
+    ctxSheet.fillStyle = '#64748b';
+    ctxSheet.font = `${mm2px(2.7)}px sans-serif`;
+    const ticket = `${currentBlank.name} | Cut: ${itemWmm}×${itemHmm}mm | Mirror: ${mirrorOn ? 'ON' : 'OFF'} | Press: ${currentBlank.temp} for ${currentBlank.time} (${currentBlank.pressure})`;
+    ctxSheet.fillText(ticket, mm2px(6), sheetCanvas.height - mm2px(2.5));
+
+    const warnEl = document.getElementById('sheetFitNotice');
+    if (itemWmm > pwMm - 8 || itemHmm > phMm - 8) {
+      warnEl.textContent = `⚠️ Blank (${itemWmm}×${itemHmm}mm) is larger than ${paperKey} (${pwMm}×${phMm}mm) — switch Paper to A3 or Landscape!`;
+      warnEl.style.color = '#f59e0b';
+    } else {
+      warnEl.textContent = `✅ Fitting ${drawn} cop${drawn === 1 ? 'y' : 'ies'} on ${pwMm}×${phMm}mm @ exact 300 DPI (${sheetCanvas.width}×${sheetCanvas.height} px)`;
+      warnEl.style.color = '#22c55e';
     }
   }
 
-  document.getElementById('openSheetModalBtn').addEventListener('click', () => {
-    sheetModal.classList.remove('hidden');
-    renderSheet();
-  });
-  document.getElementById('closeSheetBtn').addEventListener('click', () => sheetModal.classList.add('hidden'));
-  ['sheetPaper', 'sheetCopies', 'sheetCropMarks', 'sheetRotateFit'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderSheet);
-  });
-
-  document.getElementById('dlSheetPngBtn').addEventListener('click', () => {
-    const pKey = document.getElementById('sheetPaper').value;
-    const a = document.createElement('a');
-    a.download = `PrintSheet_${pKey}_${state.blankId}_300DPI.png`;
-    a.href = sheetCanvas.toDataURL('image/png');
-    a.click();
-  });
-
-  document.getElementById('printSheetNowBtn').addEventListener('click', () => {
-    const p = PAPERS[document.getElementById('sheetPaper').value] || PAPERS.A4P;
-    const dataUrl = sheetCanvas.toDataURL('image/png');
-    const w = window.open('', '_blank');
-    w.document.write(`<!DOCTYPE html><html><head><title>Print 100% Scale</title>
-      <style>@page { size: ${p.w}mm ${p.h}mm; margin: 0; } html,body { margin:0; padding:0; } img { width:${p.w}mm; height:${p.h}mm; display:block; }</style>
-      </head><body><img src="${dataUrl}" onload="window.print();"></body></html>`);
-    w.document.close();
-  });
-
-  // Boot from URL Query (from Home Page Selection Buttons)
-  const params = new URLSearchParams(window.location.search);
-  const qBlank = params.get('blank') || 'mug11_full';
-  if (qBlank === 'custom') {
-    applyBlank('custom', {
-      w: Number(params.get('w')) || 180,
-      h: Number(params.get('h')) || 130,
-      bleed: Number(params.get('bleed')) || 5
-    });
-  } else {
-    applyBlank(qBlank);
+  function drawCropMarks(c, x, y, w, h, bleedPx) {
+    const tx = x + bleedPx;
+    const ty = y + bleedPx;
+    const tw = w - bleedPx * 2;
+    const th = h - bleedPx * 2;
+    const len = mm2px(4);
+    c.save();
+    c.strokeStyle = '#334155';
+    c.lineWidth = 2;
+    c.beginPath();
+    // Top-left
+    c.moveTo(tx - len, ty); c.lineTo(tx - 4, ty);
+    c.moveTo(tx, ty - len); c.lineTo(tx, ty - 4);
+    // Top-right
+    c.moveTo(tx + tw + 4, ty); c.lineTo(tx + tw + len, ty);
+    c.moveTo(tx + tw, ty - len); c.lineTo(tx + tw, ty - 4);
+    // Bottom-left
+    c.moveTo(tx - len, ty + th); c.lineTo(tx - 4, ty + th);
+    c.moveTo(tx, ty + th + 4); c.lineTo(tx, ty + th + len);
+    // Bottom-right
+    c.moveTo(tx + tw + 4, ty + th); c.lineTo(tx + tw + len, ty + th);
+    c.moveTo(tx + tw, ty + th + 4); c.lineTo(tx + tw, ty + th + len);
+    c.stroke();
+    c.restore();
   }
+
+  // ================= UI & LAYER CONTROLS =================
+  function renderLayerList() {
+    const ul = document.getElementById('layerList');
+    ul.innerHTML = '';
+    [...layers].reverse().forEach(l => {
+      const li = document.createElement('li');
+      li.className = 'layer-item' + (l.id === selectedId ? ' active' : '');
+      const label = l.type === 'text' ? `🔤 "${(l.text || '').slice(0, 18)}" (${l.rotation || 0}°)` : `🖼 ${l.name || 'Photo'}`;
+      li.innerHTML = `
+        <span>${label}</span>
+        <div class="l-btns">
+          <button type="button" data-act="up" title="Bring Forward">↑</button>
+          <button type="button" data-act="down" title="Send Backward">↓</button>
+          <button type="button" data-act="del" title="Delete">✕</button>
+        </div>
+      `;
+      li.addEventListener('click', e => {
+        const act = e.target.getAttribute('data-act');
+        if (act === 'del') {
+          layers = layers.filter(x => x.id !== l.id);
+          if (selectedId === l.id) selectedId = layers.length ? layers[layers.length - 1].id : null;
+          syncInspector();
+          renderAll();
+          return;
+        }
+        if (act === 'up' || act === 'down') {
+          const idx = layers.findIndex(x => x.id === l.id);
+          const swap = act === 'up' ? idx + 1 : idx - 1;
+          if (swap >= 0 && swap < layers.length) {
+            [layers[idx], layers[swap]] = [layers[swap], layers[idx]];
+            renderAll();
+          }
+          return;
+        }
+        selectedId = l.id;
+        syncInspector();
+        renderAll();
+      });
+      ul.appendChild(li);
+    });
+  }
+
+  function syncInspector() {
+    const sel = layers.find(x => x.id === selectedId);
+    const imgPanel = document.getElementById('imgInspector');
+    const txtPanel = document.getElementById('txtInspector');
+
+    if (!sel) {
+      imgPanel.classList.add('hidden');
+      txtPanel.classList.add('hidden');
+      return;
+    }
+
+    if (sel.type === 'image') {
+      imgPanel.classList.remove('hidden');
+      txtPanel.classList.add('hidden');
+      document.getElementById('imgScale').value = Math.round(sel.scale * 100);
+      document.getElementById('imgScaleVal').textContent = Math.round(sel.scale * 100) + '%';
+      document.getElementById('imgRot').value = sel.rotation || 0;
+      document.getElementById('imgRotVal').textContent = (sel.rotation || 0) + '°';
+      document.getElementById('imgFeather').value = sel.feather || 0;
+      document.getElementById('imgOpacity').value = Math.round((sel.opacity ?? 1) * 100);
+      updateDpiCheck(sel);
+    } else {
+      txtPanel.classList.remove('hidden');
+      imgPanel.classList.add('hidden');
+      document.getElementById('txtContent').value = sel.text;
+      document.getElementById('txtFont').value = sel.font;
+      document.getElementById('txtSize').value = sel.sizeMm;
+      document.getElementById('txtSizeVal').textContent = sel.sizeMm + ' mm';
+      document.getElementById('txtColor').value = sel.color;
+      document.getElementById('txtStrokeColor').value = sel.strokeColor;
+      document.getElementById('txtStrokeW').value = sel.strokeWidth;
+      document.getElementById('txtCurve').value = sel.curve || 0;
+      document.getElementById('txtCurveVal').textContent = sel.curve || 0;
+      document.getElementById('txtRot').value = sel.rotation || 0;
+      document.getElementById('txtRotVal').textContent = (sel.rotation || 0) + '°';
+      document.getElementById('txtSpacing').value = sel.letterSpacing || 0;
+      document.getElementById('txtBold').checked = !!sel.bold;
+      document.getElementById('txtShadow').checked = !!sel.shadow;
+    }
+  }
+
+  function updateDpiCheck(imgLayer) {
+    const el = document.getElementById('dpiBadge');
+    if (!imgLayer || !imgLayer.img) return;
+    const effDpi = Math.round(DPI / imgLayer.scale);
+    if (effDpi >= 240) {
+      el.textContent = `✅ Crisp Print Quality (~${effDpi} effective DPI)`;
+      el.style.color = '#22c55e';
+    } else if (effDpi >= 150) {
+      el.textContent = `⚠️ Acceptable Quality (~${effDpi} DPI — fine on slate/fabric)`;
+      el.style.color = '#f59e0b';
+    } else {
+      el.textContent = `❌ Low Res Photo (~${effDpi} DPI — may look soft)`;
+      el.style.color = '#ef4444';
+    }
+  }
+
+  function renderAll() {
+    drawArtworkTo(cleanCtx, false);
+    drawArtworkTo(ctx, true);
+    renderLayerList();
+    render3D();
+    if (!document.getElementById('step2View').classList.contains('hidden')) {
+      renderPrintSheet();
+    }
+  }
+
+  // ================= EVENT LISTENERS =================
+  function bindEvents() {
+    // Step switcher
+    document.getElementById('btnStep1').addEventListener('click', () => {
+      document.getElementById('step1View').classList.remove('hidden');
+      document.getElementById('step2View').classList.add('hidden');
+      document.getElementById('btnStep1').classList.add('active');
+      document.getElementById('btnStep2').classList.remove('active');
+    });
+    document.getElementById('btnStep2').addEventListener('click', () => {
+      document.getElementById('step1View').classList.add('hidden');
+      document.getElementById('step2View').classList.remove('hidden');
+      document.getElementById('btnStep2').classList.add('active');
+      document.getElementById('btnStep1').classList.remove('active');
+      renderPrintSheet();
+    });
+
+    blankSel.addEventListener('change', () => {
+      if (blankSel.value === 'custom') {
+        document.getElementById('customDimsBar').classList.remove('hidden');
+        applyCustomDims();
+      } else {
+        document.getElementById('customDimsBar').classList.add('hidden');
+        const found = blanks.find(b => b.id === blankSel.value);
+        if (found) {
+          currentBlank = found;
+          applyBlankSettings();
+        }
+      }
+    });
+
+    function applyCustomDims() {
+      const w = Number(document.getElementById('custW').value) || 180;
+      const h = Number(document.getElementById('custH').value) || 130;
+      const bl = Number(document.getElementById('custBleed').value) || 5;
+      currentBlank = {
+        id: 'custom', group: 'custom', name: `Custom Blank (${w}×${h}mm)`,
+        w, h, bleed: bl, safe: Math.max(5, bl + 4),
+        shape: 'rect', type3d: 'metal', mirror: true,
+        temp: '190°C', time: '60s', pressure: 'Medium', profile: 'mug',
+        tip: 'Custom dimensions active at true 300 DPI.'
+      };
+      applyBlankSettings();
+    }
+    ['custW', 'custH', 'custBleed'].forEach(id => {
+      document.getElementById(id).addEventListener('input', applyCustomDims);
+    });
+
+    // Upload Photo
+    document.getElementById('photoUpload').addEventListener('change', e => {
+      const files = [...(e.target.files || [])];
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const im = new Image();
+          im.onload = () => {
+            const fitScale = Math.min(editCanvas.width / im.width, editCanvas.height / im.height);
+            const lyr = {
+              id: uid(), type: 'image', name: file.name, img: im,
+              x: editCanvas.width / 2, y: editCanvas.height / 2,
+              scale: fitScale, rotation: 0, feather: 0, opacity: 1
+            };
+            layers.push(lyr);
+            selectedId = lyr.id;
+            syncInspector();
+            renderAll();
+          };
+          im.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    });
+
+    // Add Text
+    document.getElementById('addTextBtn').addEventListener('click', () => {
+      const defaultMm = Math.max(6, Math.round(Math.min(currentBlank.w, currentBlank.h) * 0.11));
+      const lyr = {
+        id: uid(), type: 'text', text: 'Your Custom Text',
+        font: 'Cinzel', sizeMm: defaultMm, color: '#111827',
+        strokeColor: '#ffffff', strokeWidth: 0,
+        curve: 0, rotation: 0, letterSpacing: 0,
+        bold: true, shadow: false, opacity: 1,
+        x: editCanvas.width / 2, y: editCanvas.height / 2
+      };
+      layers.push(lyr);
+      selectedId = lyr.id;
+      syncInspector();
+      renderAll();
+    });
+
+    // Quick Add Vertical Spine Text Button
+    document.getElementById('addSpineTextBtn').addEventListener('click', () => {
+      const lyr = {
+        id: uid(), type: 'text', text: 'SPINE TITLE',
+        font: 'Montserrat', sizeMm: 7, color: '#111827',
+        strokeColor: '#ffffff', strokeWidth: 0,
+        curve: 0, rotation: 90, letterSpacing: 2,
+        bold: true, shadow: false, opacity: 1,
+        x: editCanvas.width / 2, y: editCanvas.height / 2
+      };
+      layers.push(lyr);
+      selectedId = lyr.id;
+      syncInspector();
+      renderAll();
+    });
+
+    // Background & Guides
+    document.getElementById('bgColorPicker').addEventListener('input', e => {
+      bgColor = e.target.value;
+      renderAll();
+    });
+    document.getElementById('bgTransparentChk').addEventListener('change', e => {
+      bgTransparent = e.target.checked;
+      renderAll();
+    });
+    document.getElementById('guidesToggle').addEventListener('change', e => {
+      showGuides = e.target.checked;
+      renderAll();
+    });
+    document.getElementById('substrateProfile').addEventListener('change', renderAll);
+
+    // Image Inspector Controls
+    document.getElementById('imgScale').addEventListener('input', e => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel && sel.type === 'image') {
+        sel.scale = Number(e.target.value) / 100;
+        document.getElementById('imgScaleVal').textContent = e.target.value + '%';
+        updateDpiCheck(sel);
+        renderAll();
+      }
+    });
+    document.getElementById('imgRot').addEventListener('input', e => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel && sel.type === 'image') {
+        sel.rotation = Number(e.target.value);
+        document.getElementById('imgRotVal').textContent = sel.rotation + '°';
+        renderAll();
+      }
+    });
+    document.getElementById('imgFeather').addEventListener('input', e => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel && sel.type === 'image') {
+        sel.feather = Number(e.target.value);
+        renderAll();
+      }
+    });
+    document.getElementById('imgOpacity').addEventListener('input', e => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel) {
+        sel.opacity = Number(e.target.value) / 100;
+        renderAll();
+      }
+    });
+    document.getElementById('fitBleedBtn').addEventListener('click', () => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel && sel.type === 'image') {
+        sel.scale = Math.max(editCanvas.width / sel.img.width, editCanvas.height / sel.img.height);
+        sel.x = editCanvas.width / 2;
+        sel.y = editCanvas.height / 2;
+        syncInspector();
+        renderAll();
+      }
+    });
+    document.getElementById('centreLayerBtn').addEventListener('click', () => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel) {
+        sel.x = editCanvas.width / 2;
+        sel.y = editCanvas.height / 2;
+        renderAll();
+      }
+    });
+
+    // Text Inspector Controls (including 360° Rotation & Spine Quick Presets)
+    const bindTxt = (id, fn) => document.getElementById(id).addEventListener('input', () => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel && sel.type === 'text') { fn(sel, document.getElementById(id)); renderAll(); }
+    });
+    bindTxt('txtContent', (s, el) => s.text = el.value);
+    bindTxt('txtFont', (s, el) => {
+      s.font = el.value;
+      if (document.fonts) document.fonts.load(`700 48px "${s.font}"`).then(renderAll);
+    });
+    bindTxt('txtSize', (s, el) => { s.sizeMm = Number(el.value); document.getElementById('txtSizeVal').textContent = s.sizeMm + ' mm'; });
+    bindTxt('txtColor', (s, el) => s.color = el.value);
+    bindTxt('txtStrokeColor', (s, el) => s.strokeColor = el.value);
+    bindTxt('txtStrokeW', (s, el) => s.strokeWidth = Number(el.value));
+    bindTxt('txtCurve', (s, el) => { s.curve = Number(el.value); document.getElementById('txtCurveVal').textContent = s.curve; });
+    bindTxt('txtRot', (s, el) => { s.rotation = Number(el.value); document.getElementById('txtRotVal').textContent = s.rotation + '°'; });
+    bindTxt('txtSpacing', (s, el) => s.letterSpacing = Number(el.value));
+    document.getElementById('txtBold').addEventListener('change', e => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel) { sel.bold = e.target.checked; renderAll(); }
+    });
+    document.getElementById('txtShadow').addEventListener('change', e => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel) { sel.shadow = e.target.checked; renderAll(); }
+    });
+
+    // Quick Angle / Spine Preset Buttons
+    document.querySelectorAll('.rot-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sel = layers.find(x => x.id === selectedId);
+        if (sel && sel.type === 'text') {
+          sel.rotation = Number(btn.getAttribute('data-deg'));
+          document.getElementById('txtRot').value = sel.rotation;
+          document.getElementById('txtRotVal').textContent = sel.rotation + '°';
+          renderAll();
+        }
+      });
+    });
+
+    document.getElementById('centreTxtBtn').addEventListener('click', () => {
+      const sel = layers.find(x => x.id === selectedId);
+      if (sel) {
+        sel.x = editCanvas.width / 2;
+        sel.y = editCanvas.height / 2;
+        renderAll();
+      }
+    });
+
+    // Dragging on Design Canvas
+    function canvasCoords(ev) {
+      const r = editCanvas.getBoundingClientRect();
+      const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+      return {
+        x: (clientX - r.left) * (editCanvas.width / r.width),
+        y: (clientY - r.top) * (editCanvas.height / r.height)
+      };
+    }
+
+    editCanvas.addEventListener('mousedown', startDrag);
+    editCanvas.addEventListener('touchstart', startDrag, { passive: false });
+
+    function startDrag(ev) {
+      const pt = canvasCoords(ev);
+      for (let i = layers.length - 1; i >= 0; i--) {
+        const l = layers[i];
+        const dx = pt.x - l.x;
+        const dy = pt.y - l.y;
+        const rad = -((l.rotation || 0) * Math.PI) / 180;
+        const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+        const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+        const box = getLayerBox(l);
+        if (Math.abs(lx) <= box.w / 2 + 25 && Math.abs(ly) <= box.h / 2 + 25) {
+          selectedId = l.id;
+          dragState = { id: l.id, offX: pt.x - l.x, offY: pt.y - l.y };
+          syncInspector();
+          renderAll();
+          if (ev.cancelable) ev.preventDefault();
+          return;
+        }
+      }
+    }
+
+    window.addEventListener('mousemove', moveDrag);
+    window.addEventListener('touchmove', moveDrag, { passive: false });
+    function moveDrag(ev) {
+      if (!dragState) return;
+      const pt = canvasCoords(ev);
+      const l = layers.find(x => x.id === dragState.id);
+      if (l) {
+        // Snap gently to centre lines
+        let nx = pt.x - dragState.offX;
+        let ny = pt.y - dragState.offY;
+        if (Math.abs(nx - editCanvas.width / 2) < 18) nx = editCanvas.width / 2;
+        if (Math.abs(ny - editCanvas.height / 2) < 18) ny = editCanvas.height / 2;
+        l.x = nx;
+        l.y = ny;
+        renderAll();
+      }
+      if (ev.cancelable) ev.preventDefault();
+    }
+    window.addEventListener('mouseup', () => dragState = null);
+    window.addEventListener('touchend', () => dragState = null);
+
+    // 3D Preview Spin & T-Shirt View Buttons
+    let dragging3d = false;
+    let last3dX = 0;
+    preview3d.addEventListener('mousedown', e => { dragging3d = true; autoSpin = false; last3dX = e.clientX; });
+    window.addEventListener('mousemove', e => {
+      if (!dragging3d) return;
+      rotY += (e.clientX - last3dX) * 0.9;
+      last3dX = e.clientX;
+      render3D();
+    });
+    window.addEventListener('mouseup', () => dragging3d = false);
+
+    document.getElementById('spin3dToggle').addEventListener('click', () => {
+      autoSpin = !autoSpin;
+    });
+
+    // T-Shirt Camera View & Placement Controls
+    document.querySelectorAll('.shirt-cam-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.getAttribute('data-cam');
+        if (v === 'spin') {
+          autoSpin = !autoSpin;
+        } else {
+          jumpCameraForZone(v);
+          render3D();
+        }
+      });
+    });
+
+    document.getElementById('shirtZoneSelect').addEventListener('change', e => {
+      shirtZone = e.target.value;
+      jumpCameraForZone(shirtZone);
+      render3D();
+    });
+
+    document.querySelectorAll('.swatch-btn').forEach(sw => {
+      sw.addEventListener('click', () => {
+        shirtColor = sw.getAttribute('data-col');
+        render3D();
+      });
+    });
+
+    // Step 2 Sheet & Downloads
+    ['paperSize', 'paperOrient', 'sheetCopies', 'mirrorToggle', 'cropMarksToggle'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderPrintSheet);
+    });
+
+    document.getElementById('downloadSingleBtn').addEventListener('click', () => {
+      const mir = document.getElementById('mirrorToggle').checked;
+      const out = document.createElement('canvas');
+      out.width = cleanCanvas.width;
+      out.height = cleanCanvas.height;
+      const oc = out.getContext('2d');
+      if (mir) {
+        oc.translate(out.width, 0);
+        oc.scale(-1, 1);
+      }
+      oc.drawImage(cleanCanvas, 0, 0);
+      downloadCanvas(out, `${currentBlank.id}_300DPI_${mir ? 'MIRRORED' : 'UNMIRRORED'}.png`);
+    });
+
+    document.getElementById('downloadSheetBtn').addEventListener('click', () => {
+      renderPrintSheet();
+      const pk = document.getElementById('paperSize').value;
+      downloadCanvas(sheetCanvas, `PrintSheet_${pk}_${currentBlank.id}_300DPI.png`);
+    });
+
+    document.getElementById('printBrowserBtn').addEventListener('click', () => {
+      renderPrintSheet();
+      const dataUrl = sheetCanvas.toDataURL('image/png');
+      const pk = document.getElementById('paperSize').value;
+      const orient = document.getElementById('paperOrient').value;
+      const base = PAPERS[pk] || PAPERS.A4;
+      const pw = orient === 'landscape' ? Math.max(base.w, base.h) : Math.min(base.w, base.h);
+      const ph = orient === 'landscape' ? Math.min(base.w, base.h) : Math.max(base.w, base.h);
+      const w = window.open('', '_blank');
+      w.document.write(`<!DOCTYPE html><html><head><title>Print 100% Scale</title>
+        <style>@page{size:${pw}mm ${ph}mm;margin:0;}html,body{margin:0;padding:0;}img{width:${pw}mm;height:${ph}mm;display:block;}</style>
+        </head><body><img src="${dataUrl}" onload="window.print();"></body></html>`);
+      w.document.close();
+    });
+  }
+
+  function downloadCanvas(cnv, filename) {
+    cnv.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }, 'image/png');
+  }
+
+  function startAnimLoop() {
+    function tick() {
+      if (autoSpin) {
+        rotY = (rotY + 0.9) % 360;
+        render3D();
+      }
+      animId = requestAnimationFrame(tick);
+    }
+    if (!animId) tick();
+  }
+
+  // Boot
+  populateBlankDropdown();
+  populateFontSelect();
+  bindEvents();
+  parseQueryBlank();
+  startAnimLoop();
 })();
